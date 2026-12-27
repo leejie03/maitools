@@ -16,6 +16,6 @@ https://leejie03.github.io/maitools/
 
 `shared.js` and `shared.css` hold the code and styles both pages use.
 
-A GitHub Actions workflow (`.github/workflows/update-data.yml`) publishes the site to GitHub Pages on every push and once a day. Each run downloads the song data fresh (`scripts/update-data.sh`), including `data/jp.json` from DXRating and arcade-songs, and writes the time of the check to `data/checked.json`, which the song list shows as "checked". The data is committed only when it really changed; `checked.json` is never committed. To update the data locally, run `sh scripts/update-data.sh`.
+A GitHub Actions workflow (`.github/workflows/update-data.yml`) publishes the site to GitHub Pages on every push and once a day (only the page files and `data/`, not this README or the scripts). Each run downloads the song data fresh (`scripts/update-data.sh`), including `data/jp.json` from DXRating and arcade-songs, and writes the time of the check to `data/checked.json`, which the song list shows as "checked". The data is committed only when it really changed; `checked.json` is never committed. To update the data locally, run `sh scripts/update-data.sh`.
 
 To preview locally: `python3 -m http.server`, then open http://localhost:8000.
