@@ -15,6 +15,8 @@ get "$tmp/cn.json" https://www.diving-fish.com/api/maimaidxprober/music_data
 python3 -c "import json, sys; [json.load(open(f)) for f in sys.argv[1:]]" "$tmp/sega.json" "$tmp/cn.json"
 mv "$tmp/sega.json" "$tmp/cn.json" data/
 echo "Updated data/sega.json and data/cn.json."
+# When the data was last checked, for the "checked" date on the song list.
+printf '{"checked":"%s"}\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" >data/checked.json
 
 # JP internal levels (DXRating, checked against arcade-songs and diving-fish). Optional:
 # if a download fails, the last data/jp.json stays.

@@ -1230,7 +1230,7 @@
       }
 
       let ROWS = [];
-      let DATA_DATE = null;
+      let DATA_DATE = null; // when the daily job last checked the data (data/checked.json)
       // 2026.12.23 (local time)
       const ymd = (d) =>
         [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, '0')).join('.');
@@ -1471,7 +1471,7 @@
           (!rangeFilter && (r1 || r2)
             ? `${shown.length} of ${ROWS.length} · ${inRanges} in range`
             : `${shown.length} of ${ROWS.length} charts`) +
-          (DATA_DATE ? ` · updated ${ymd(DATA_DATE)}` : '');
+          (DATA_DATE ? ` · checked ${ymd(DATA_DATE)}` : '');
       }
 
       // Bar-chart icon for the link to the chart's rating table.
@@ -1526,10 +1526,15 @@
         const get = async (url) => {
           const res = await fetch(url, { cache: 'no-cache' });
           if (!res.ok) throw new Error(`${url}: ${res.status} ${res.statusText}`);
-          const modified = res.headers.get('Last-Modified');
-          if (modified && url.includes('sega')) DATA_DATE = new Date(modified);
           return res.json();
         };
+        // Optional: without it the status line just leaves the date out.
+        get('data/checked.json')
+          .then(({ checked }) => {
+            DATA_DATE = new Date(checked);
+            if (ROWS.length) render({ keep: true });
+          })
+          .catch(() => {});
         let songs, cnList, jp;
         try {
           // Relative paths, so the page also works from a GitHub Pages project URL.
