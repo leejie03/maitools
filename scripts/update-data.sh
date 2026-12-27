@@ -29,6 +29,13 @@ if get "$tmp/dxdata.json" https://miruku.dxrating.net/api/v1/dxdata; then
   else
     echo "Kept the old data/jp.json."
   fi
+  # Song details for the info panel (BPM, version, designers, note counts, chart tags).
+  if python3 scripts/song_info.py "$tmp/dxdata.json" >"$tmp/info.json"; then
+    mv "$tmp/info.json" data/info.json
+    echo "Updated data/info.json."
+  else
+    echo "Kept the old data/info.json."
+  fi
 else
   echo "No DXRating data: kept the old data/jp.json."
 fi

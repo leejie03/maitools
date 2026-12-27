@@ -654,10 +654,178 @@
         flex: none;
         width: 44px;
         height: 44px;
+        padding: 0;
+        border: 0;
         border-radius: calc(6px * var(--sq));
         overflow: hidden;
         background: var(--line);
         margin-right: 0.2rem;
+        cursor: pointer;
+      }
+      /* The cover and title open the song's details */
+      td.song {
+        cursor: pointer;
+      }
+      @media (hover: hover) {
+        td.song:hover .title {
+          text-decoration: underline;
+          text-decoration-color: var(--line);
+          text-underline-offset: 0.2em;
+        }
+      }
+
+      /* Song details: a dialog, or a sheet on phones */
+      .info-panel {
+        width: min(34rem, calc(100% - 2rem));
+        padding: 0;
+        gap: 0;
+        overflow: hidden;
+        background: var(--bg);
+        border-color: var(--line);
+        border-radius: calc(16px * var(--sq));
+      }
+      .info-panel[data-presentation='sheet'] {
+        inset-inline: 0;
+        width: 100%;
+        max-width: none;
+        max-height: 88dvh;
+        margin-inline: 0;
+      }
+      .info-head {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        padding: 1rem 1rem 0.75rem;
+        border-bottom: 1px solid var(--line);
+      }
+      .info-head img {
+        flex: none;
+        width: 64px;
+        height: 64px;
+        border-radius: calc(8px * var(--sq));
+        background: var(--line);
+        object-fit: cover;
+      }
+      .info-head > div {
+        flex: 1;
+        min-width: 0;
+      }
+      .info-panel ui-dialog-title {
+        display: block;
+        font-size: 1.1rem;
+        font-weight: 700;
+        line-height: 1.3;
+      }
+      .info-artist {
+        color: var(--muted);
+        font-size: 0.9rem;
+      }
+      .info-close {
+        flex: none;
+        align-self: flex-start;
+        width: 32px;
+        height: 32px;
+        padding: 0;
+        border: 0;
+        border-radius: 50%;
+        corner-shape: round;
+        font-size: 1.2rem;
+        line-height: 1;
+        color: var(--muted);
+        background: var(--line);
+        cursor: pointer;
+      }
+      .info-body {
+        min-height: 0;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        padding: 0.75rem 1rem calc(1rem + env(safe-area-inset-bottom));
+      }
+      .facts {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr));
+        gap: 0.5rem 1rem;
+        margin: 0 0 0.9rem;
+      }
+      .facts dt,
+      .notes dt {
+        color: var(--muted);
+        font-size: 0.72rem;
+      }
+      .facts dd,
+      .notes dd {
+        margin: 0;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+      }
+      .chart {
+        padding: 0.7rem 0.75rem;
+        margin-bottom: 0.5rem;
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+      }
+      .chart-head {
+        display: flex;
+        align-items: baseline;
+        gap: 0.6rem;
+      }
+      .chart-head .pill {
+        width: 3.2rem;
+        flex: none;
+      }
+      .chart-head .const {
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+      }
+      .chart-head .designer {
+        min-width: 0;
+        margin-left: auto;
+        color: var(--muted);
+        font-size: 0.85rem;
+        text-align: right;
+        overflow-wrap: anywhere;
+      }
+      .notes {
+        display: grid;
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        gap: 0.25rem;
+        margin: 0.55rem 0 0;
+        text-align: center;
+      }
+      /* Note colours: pink taps and holds, blue slides and touches, orange breaks */
+      .notes {
+        --note-tap: #ff4f9a;
+        --note-slide: #23a5f5;
+        --note-touch-dot: #ffc31f;
+        --note-break: #ff8a1f;
+        align-items: end;
+      }
+      .notes dt {
+        display: flex;
+        justify-content: center;
+        align-items: flex-end;
+        height: 22px;
+      }
+      .notes.std {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+      }
+      .chart-tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.3rem;
+        margin-top: 0.55rem;
+      }
+      .chart-tags span {
+        padding: 0.1rem 0.5rem;
+        border-radius: 999px;
+        corner-shape: round;
+        font-size: 0.75rem;
+        color: var(--text);
+        background: color-mix(in srgb, var(--tc) 22%, transparent);
+      }
+      .info-none {
+        color: var(--muted);
       }
       .cover img {
         display: block;
@@ -782,6 +950,9 @@
         .cover {
           width: 52px;
           height: 52px;
+        }
+        td.song {
+          cursor: auto;
         }
         .song-wrap {
           align-items: flex-start;
@@ -950,6 +1121,21 @@
         and <a href="https://www.diving-fish.com/maimaidx/prober/" target="_blank" rel="noopener">diving-fish</a>.
       </p>
     </div>
+
+    <ui-dialog id="songInfo" presentation="auto">
+      <ui-dialog-backdrop hidden></ui-dialog-backdrop>
+      <ui-dialog-content class="info-panel" initial-focus="content" hidden>
+        <div class="info-head">
+          <img id="infoCover" alt="" />
+          <div>
+            <ui-dialog-title id="infoTitle"></ui-dialog-title>
+            <div class="info-artist" id="infoArtist"></div>
+          </div>
+          <ui-dialog-close><button class="info-close" aria-label="Close">×</button></ui-dialog-close>
+        </div>
+        <div class="info-body" id="infoBody"></div>
+      </ui-dialog-content>
+    </ui-dialog>
 
     <script type="module">
       import { bindScrollPicker } from 'https://ui-sdk.dev/web@0.1.0-beta.26/core.js';
@@ -1496,7 +1682,7 @@
           : '';
         const tr = document.createElement('tr');
         tr.innerHTML =
-          `<td class="song"><div class="song-wrap"><span class="cover">${cover}</span><div class="song-text">` +
+          `<td class="song"><div class="song-wrap"><button class="cover" aria-label="Details: ${esc(row.title)}">${cover}</button><div class="song-text">` +
           `<div class="meta"><span>${esc(row.categoryShort)}</span>${cnText}</div>` +
           `${row.kana ? `<div class="kana" lang="ja">${esc(row.kana)}</div>` : ''}` +
           `<div class="title">${jaText(row.title)}${type}</div><div class="artist">${jaText(row.artist)}</div></div></div></td>` +
@@ -1504,6 +1690,7 @@
           `<td class="bmc"><button class="star" data-id="${esc(row.id)}"></button>` +
           `<a class="rate" href="rating.html#${encodeURIComponent(`${row.type}:${row.title}`)}" title="DX rating" aria-label="DX rating for ${esc(row.title)}">${RATE_ICON}</a></td>`;
         tr.pills = [...tr.querySelectorAll('.pill')];
+        tr.song = row;
         return tr;
       }
 
@@ -1520,6 +1707,124 @@
           /[&<>"]/g,
           (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c],
         );
+      }
+
+      // Song details from data/info.json (DXRating), loaded the first time a song is opened.
+      let infoData;
+      const loadInfo = () =>
+        (infoData ??= fetch('data/info.json')
+          .then((res) => (res.ok ? res.json() : null))
+          .then((data) => {
+            if (!data) return null;
+            const byTitle = new Map();
+            for (const song of data.songs) {
+              const k = key(song[0]);
+              if (!byTitle.has(k)) byTitle.set(k, []);
+              byTitle.get(k).push(song);
+            }
+            return { tags: data.tags, byTitle };
+          })
+          .catch(() => null));
+
+      // Two songs share some titles ("Link"), so the artist decides.
+      function infoFor(data, row) {
+        const list = data?.byTitle.get(key(row.title)) || [];
+        const song = list.find((s) => key(s[1]) === key(row.artist)) || (list.length === 1 ? list[0] : null);
+        return song && { bpm: song[2], chart: song[3][row.type] };
+      }
+
+      // Note types as small note shapes, in the order of the counts in data/info.json.
+      const NOTE_SVG = (colour, shape) =>
+        `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="${colour}" stroke-width="2.6" stroke-linejoin="round">${shape}</svg>`;
+      const NOTES = [
+        ['Tap', NOTE_SVG('var(--note-tap)', '<circle cx="12" cy="12" r="7.5"/>')],
+        ['Hold', NOTE_SVG('var(--note-tap)', '<path d="M12 2.5l5.5 4.5v10l-5.5 4.5-5.5-4.5V7z"/>')],
+        [
+          'Slide',
+          NOTE_SVG(
+            'var(--note-slide)',
+            '<path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6l-5.4 2.9 1.2-6-4.5-4.2 6.1-.7z"/>',
+          ),
+        ],
+        [
+          'Touch',
+          NOTE_SVG(
+            'var(--note-slide)',
+            '<path d="M12 8.6 9.4 4h5.2zM12 15.4l2.6 4.6H9.4zM8.6 12 4 14.6V9.4zM15.4 12 20 9.4v5.2z"/><circle cx="12" cy="12" r="1.2" fill="var(--note-touch-dot)" stroke="none"/>',
+          ),
+        ],
+        ['Break', NOTE_SVG('var(--note-break)', '<circle cx="12" cy="12" r="7.5" stroke-width="3.4"/>')],
+      ];
+      const dialog = document.getElementById('songInfo');
+
+      async function openInfo(row) {
+        if (!row) return;
+        const cover = document.getElementById('infoCover');
+        cover.hidden = !row.image;
+        if (row.image) cover.src = JACKET_URL + encodeURIComponent(row.image);
+        document.getElementById('infoTitle').innerHTML =
+          `${jaText(row.title)} <span class="tag ${row.type}">${row.type}</span>`;
+        document.getElementById('infoArtist').innerHTML = jaText(row.artist);
+        const body = document.getElementById('infoBody');
+        body.innerHTML = '<p class="info-none">Loading…</p>';
+        dialog.api.open();
+        const data = await loadInfo();
+        body.innerHTML = infoHtml(row, data);
+        body.scrollTop = 0;
+      }
+
+      function infoHtml(row, data) {
+        const info = infoFor(data, row);
+        const [version, released, servers, charts] = info?.chart || [];
+        const fact = (label, value) => (value ? `<div><dt>${label}</dt><dd>${value}</dd></div>` : '');
+        let html =
+          '<dl class="facts">' +
+          fact('BPM', info?.bpm && esc(info.bpm)) +
+          fact('Version', version && esc(version)) +
+          fact('Released', released && esc(released.replaceAll('-', '.'))) +
+          fact('Category', esc(row.category)) +
+          fact('Servers', servers?.length && esc(servers.join(' · '))) +
+          '</dl>';
+        DIFFS.forEach(([d, label], i) => {
+          const level = row.levels[d];
+          if (!level) return;
+          const ds = row.ds[d];
+          const [designer, notes, tags] = charts?.[i] || [];
+          let chart =
+            `<div class="chart-head"><span class="pill ${d}" title="${esc(label)}">${esc(level)}</span>` +
+            (ds ? `<span class="const" title="Internal level">${ds.toFixed(1)}</span>` : '') +
+            (designer ? `<span class="designer">${jaText(designer)}</span>` : '') +
+            '</div>';
+          if (notes) {
+            const kinds = row.type === 'STD' ? NOTES.filter(([n]) => n !== 'Touch') : NOTES;
+            const counts = row.type === 'STD' ? notes.filter((_, n) => n !== 3) : notes;
+            const total = counts.reduce((a, b) => a + (b || 0), 0);
+            chart +=
+              `<dl class="notes${row.type === 'STD' ? ' std' : ''}">` +
+              `<div><dt>Total</dt><dd>${total}</dd></div>` +
+              kinds
+                .map(
+                  ([n, svg], k) =>
+                    `<div title="${n}"><dt>${svg}<span class="sr-only">${n}</span></dt><dd>${counts[k] ?? '–'}</dd></div>`,
+                )
+                .join('') +
+              '</dl>';
+          }
+          if (tags?.length)
+            chart +=
+              '<div class="chart-tags">' +
+              tags
+                .map((t) => {
+                  const [name, group, colour, about] = data.tags[t];
+                  const tip = `${group}: ${about.replace(/~~[^~]*~~/g, '').trim()}`;
+                  return `<span style="--tc: ${esc(colour || '#888')}" title="${esc(tip)}">${esc(name)}</span>`;
+                })
+                .join('') +
+              '</div>';
+          html += `<section class="chart" aria-label="${esc(label)}">${chart}</section>`;
+        });
+        if (!info) html += '<p class="info-none">No more details for this song yet.</p>';
+        return html;
       }
 
       async function load() {
@@ -1660,19 +1965,32 @@
       // (Phones do not reliably send "dblclick" for a double tap, so time the taps here.)
       const cardView = matchMedia('(max-width: 860px)');
       let lastTap = { row: null, time: 0 };
+      // A tap on the cover or title opens the song's details. In card view it waits for a
+      // possible second tap first, so a double tap still only bookmarks.
+      let infoTimer;
       document.getElementById('rows').addEventListener('click', (event) => {
         const button = event.target.closest('.star');
         if (button) return toggleBookmark(button);
-        if (!cardView.matches || event.target.closest('.rate')) return;
+        if (event.target.closest('.rate')) return;
         const row = event.target.closest('tr');
         const star = row && row.querySelector('.star');
         if (!star) return;
+        const onSong = event.target.closest('td.song');
+        if (!cardView.matches) {
+          if (onSong) openInfo(row.song);
+          return;
+        }
         const now = Date.now();
         if (lastTap.row === row && now - lastTap.time < 350) {
+          clearTimeout(infoTimer);
           lastTap = { row: null, time: 0 };
           toggleBookmark(star);
         } else {
           lastTap = { row, time: now };
+          clearTimeout(infoTimer);
+          // A keyboard press on the cover button has no second tap to wait for.
+          if (event.detail === 0) openInfo(row.song);
+          else if (onSong) infoTimer = setTimeout(() => openInfo(row.song), 350);
         }
       });
 
