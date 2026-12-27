@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>maimai DX areas</title>
+    <link rel="stylesheet" href="shared.css" />
+    <style>
+      :root {
+        -webkit-tap-highlight-color: transparent;
+      }
+      .wrap {
+        max-width: 760px;
+        margin: 0 auto;
+        padding: 0 1rem 2rem;
+      }
+
+      /* Search: stays at the top while scrolling */
+      .filters {
+        position: sticky;
+        top: var(--head-h, 0);
+        z-index: 2;
+        margin: 0 -1rem 0.75rem;
+        padding: 0.6rem 1rem;
+        background: color-mix(in srgb, var(--bg) 92%, transparent);
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
+        border-bottom: 1px solid var(--line);
+      }
+      #search {
+        width: 100%;
+        font: inherit;
+        font-size: 16px; /* 16px stops iOS from zooming in on focus */
+        height: 36px;
+        padding: 0 0.6rem;
+        color: var(--text);
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: calc(8px * var(--sq));
+      }
+      #status:empty {
+        display: none;
+      }
+      #status {
+        margin-top: 0.4rem;
+        color: var(--muted);
+        font-size: 0.9rem;
+      }
+
+      /* One card per area; its contents are drawn when it is first opened. */
+      .area {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        margin-bottom: 0.6rem;
+      }
+      .area summary {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 0.15rem 0.75rem;
+        padding: 0.7rem 0.85rem;
+        cursor: pointer;
+        list-style: none;
+      }
+      .area summary::-webkit-details-marker {
+        display: none;
+      }
+      .area summary::before {
+        content: '▸';
+        color: var(--muted);
+        transition: rotate 0.15s;
+      }
+      .area[open] summary::before {
+        rotate: 90deg;
+      }
+      .area-name {
+        font-weight: 700;
+      }
+      .body {
+        padding: 0 0.85rem 0.85rem;
+      }
+      h2 {
+        margin: 0.9rem 0 0.45rem;
+        font-size: 0.8rem;
+        font-weight: 700;
+        color: var(--muted);
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+      }
+      .body > h2:first-child {
+        margin-top: 0.2rem;
+      }
+      .how {
+        color: var(--muted);
+        font-size: 0.75rem;
+      }
+
+      /* Icons: a grid of squares with the name below */
+      .icons {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+        gap: 0.6rem;
+      }
+      .icon {
+        text-align: center;
+        font-size: 0.8rem;
+      }
+      .icon img {
+        display: block;
+        width: 72px;
+        height: 72px;
+        margin: 0 auto 0.2rem;
+        border-radius: calc(10px * var(--sq));
+        background: var(--line);
+      }
+
+      /* Plates and frames: wide pictures, one per row */
+      .wide {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+        gap: 0.6rem;
+      }
+      .wide figure {
+        margin: 0;
+        font-size: 0.85rem;
+      }
+      .wide img {
+        display: block;
+        width: 100%;
+        height: auto;
+        margin-bottom: 0.2rem;
+        border-radius: calc(6px * var(--sq));
+        background: var(--line);
+      }
+      .plate img {
+        aspect-ratio: 720 / 116;
+      }
+      .frame img {
+        aspect-ratio: 1080 / 452;
+      }
+
+      /* Titles: a coloured bar like the game's title plates */
+      .titles {
+        display: grid;
+        gap: 0.35rem;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      .titles li {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 0 0.6rem;
+      }
+      .title {
+        padding: 0.1rem 0.6rem;
+        border-radius: 999px;
+        corner-shape: round;
+        font-size: 0.85rem;
+        font-weight: 600;
+        color: #1d1f27;
+        background: #d9dbe3;
+      }
+      .title.Bronze {
+        background: #e2b48a;
+      }
+      .title.Silver {
+        background: linear-gradient(#f3f4f8, #c4c8d4);
+      }
+      .title.Gold {
+        background: linear-gradient(#fff1a8, #e9b93c);
+      }
+      .title.Rainbow {
+        background: linear-gradient(90deg, #ffb3c1, #ffe08a, #b6f0b1, #a9d8ff, #d4b5ff);
+      }
+
+      /* Songs */
+      .songs {
+        display: grid;
+        gap: 0.4rem;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      .songs li {
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+        font-size: 0.9rem;
+      }
+      .cover {
+        flex: none;
+        width: 36px;
+        height: 36px;
+        border-radius: calc(6px * var(--sq));
+        object-fit: cover;
+        background: var(--line);
+      }
+
+      .credits {
+        margin: 1rem 0 0.5rem;
+        font-size: 0.75rem;
+        text-align: center;
+        color: var(--muted);
+      }
+      .credits a {
+        color: inherit;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header>
+        <h1>maimai <span>DX</span> areas</h1>
+        <nav class="navs"><a class="nav" href="./">Songs</a><a class="nav" href="rating.html">DX rating</a></nav>
+      </header>
+      <div class="filters">
+        <input
+          id="search"
+          type="search"
+          placeholder="Search areas, characters or songs"
+          aria-label="Search areas, characters, collectibles or songs"
+          autocomplete="off"
+        />
+        <div id="status">Loading…</div>
+      </div>
+      <div id="areas"></div>
+      <p class="credits">
+        Areas and collectibles from <a href="https://maimai.lxns.net/" target="_blank" rel="noopener">LXNS</a>
+        (maimai.lxns.net), from the CN version (舞萌DX), so a few may differ from the JP version.
+        Song covers from <a href="https://maimai.sega.jp/" target="_blank" rel="noopener">SEGA</a>.
+      </p>
+    </div>
+
+    <script type="module">
+      import { JACKET_URL, key, jaText, trackHeaderHeight } from './shared.js';
+
+      trackHeaderHeight();
+      const IMG = 'https://assets2.lxns.net/maimai/';
+      const esc = (s) =>
+        String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+      const ja = jaText; // escapes too
+      const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
+      let AREAS = [];
+      let jackets = new Map(); // song title -> jacket file, from SEGA's list
+
+      // A plate's or frame's name and how to get it, left out where they only repeat the area:
+      // "BLACK ROSEちほー3" / "BLACK ROSEちほー3 complete" / "…ちほーで獲得".
+      const bare = (s) => key(s).replace(/\s+/g, '');
+      function caption(a, name, d) {
+        const area = bare(a.name);
+        const n = bare(name) === area ? '' : ja(name);
+        const h = !d || /complete$|で獲得$/i.test(d.trim()) ? '' : `<div class="how">${ja(d)}</div>`;
+        return n + h;
+      }
+
+      // The inside of an area card; drawn on first open, so pictures load only then.
+      function body(a) {
+        const how = (s) => (s ? `<div class="how">${ja(s)}</div>` : '');
+        const pic = (kind, id, alt) =>
+          `<img src="${IMG}${kind}/${id}.png" alt="${esc(alt)}" loading="lazy" decoding="async" />`;
+        let html = '';
+        if (a.icon.length)
+          html +=
+            `<h2>Icons</h2><div class="icons">` +
+            a.icon
+              .map(([id, name, d]) => `<div class="icon" title="${esc(d)}">${pic('icon', id, name)}${ja(name)}</div>`)
+              .join('') +
+            `</div>`;
+        for (const [kind, label] of [
+          ['plate', 'Name plates'],
+          ['frame', 'Frames'],
+        ])
+          if (a[kind].length)
+            html +=
+              `<h2>${label}</h2><div class="wide">` +
+              a[kind]
+                .map(([id, name, d]) => `<figure class="${kind}">${pic(kind, id, name)}${caption(a, name, d)}</figure>`)
+                .join('') +
+              `</div>`;
+        if (a.title.length)
+          html +=
+            `<h2>Titles</h2><ul class="titles">` +
+            a.title
+              .map(([name, colour, d]) => `<li><span class="title ${esc(colour)}">${ja(name)}</span>${how(d)}</li>`)
+              .join('') +
+            `</ul>`;
+        if (a.songs.length)
+          html +=
+            `<h2>Songs</h2><ul class="songs">` +
+            a.songs
+              .map((t) => {
+                const j = jackets.get(key(t));
+                const cover = j
+                  ? `<img class="cover" src="${JACKET_URL}${encodeURIComponent(j)}" alt="" loading="lazy" />`
+                  : `<span class="cover"></span>`;
+                return `<li>${cover}${ja(t)}</li>`;
+              })
+              .join('') +
+            `</ul>`;
+        return html;
+      }
+
+      function render() {
+        const q = key(document.getElementById('search').value);
+        const list = document.getElementById('areas');
+        list.replaceChildren();
+        let shown = 0;
+        for (const a of AREAS) {
+          const inName = !q || a.search[0].includes(q);
+          if (!inName && !a.search[1].includes(q)) continue;
+          shown++;
+          const d = document.createElement('details');
+          d.className = 'area';
+          d.innerHTML = `<summary><span class="area-name">${ja(a.name)}</span></summary><div class="body"></div>`;
+          d.addEventListener('toggle', () => {
+            const b = d.querySelector('.body');
+            if (d.open && !b.childElementCount) b.innerHTML = body(a);
+          });
+          // A match inside the area (a character, a song…): open it to show where.
+          if (q && !inName) d.open = true;
+          list.append(d);
+        }
+        document.getElementById('status').textContent = q
+          ? `${shown} of ${plural(AREAS.length, 'area')}`
+          : '';
+      }
+
+      async function load() {
+        try {
+          const res = await fetch('data/areas.json', { cache: 'no-cache' });
+          if (!res.ok) throw new Error(`${res.status} ${res.statusText}`);
+          AREAS = (await res.json()).areas;
+        } catch (error) {
+          document.getElementById('status').textContent = 'Could not load the areas: ' + error.message;
+          return;
+        }
+        for (const a of AREAS) {
+          const names = [...a.icon, ...a.plate, ...a.frame].map((x) => x[1]).concat(a.title.map((x) => x[0]));
+          a.search = [key(a.name), key([...names, ...a.songs].join('\n'))];
+        }
+        render();
+        // Covers are optional; the list works without them.
+        fetch('data/sega.json')
+          .then((r) => r.json())
+          .then((songs) => {
+            jackets = new Map(songs.map((s) => [key(s.title), s.image_url]));
+            for (const d of document.querySelectorAll('.area[open] .body')) d.replaceChildren();
+            for (const d of document.querySelectorAll('.area[open]')) d.dispatchEvent(new Event('toggle'));
+          })
+          .catch(() => {});
+      }
+
+      let timer;
+      document.getElementById('search').addEventListener('input', () => {
+        clearTimeout(timer);
+        timer = setTimeout(render, 150);
+      });
+      load();
+    </script>
+  </body>
+</html>

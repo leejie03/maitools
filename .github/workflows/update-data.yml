@@ -51,7 +51,7 @@ jobs:
       - name: Collect the site files
         run: |
           mkdir -p "$RUNNER_TEMP/site/data"
-          cp index.html rating.html shared.css shared.js "$RUNNER_TEMP/site/"
+          cp index.html rating.html areas.html shared.css shared.js "$RUNNER_TEMP/site/"
           cp data/*.json "$RUNNER_TEMP/site/data/"
 
       - uses: actions/configure-pages@v6

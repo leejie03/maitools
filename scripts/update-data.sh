@@ -32,3 +32,19 @@ if get "$tmp/dxdata.json" https://miruku.dxrating.net/api/v1/dxdata; then
 else
   echo "No DXRating data: kept the old data/jp.json."
 fi
+
+# Areas and their collectibles (LXNS, CN version). Optional: if a download fails, the last
+# data/areas.json stays.
+lx=https://maimai.lxns.net/api/v0/maimai
+if get "$tmp/genres.json" "$lx/collection-genre/list" &&
+  get "$tmp/icons.json" "$lx/icon/list" &&
+  get "$tmp/plates.json" "$lx/plate/list" &&
+  get "$tmp/frames.json" "$lx/frame/list" &&
+  get "$tmp/trophies.json" "$lx/trophy/list" &&
+  get "$tmp/songs.json" "$lx/song/list?all=true" &&
+  python3 scripts/areas.py "$tmp" >"$tmp/areas.json"; then
+  mv "$tmp/areas.json" data/areas.json
+  echo "Updated data/areas.json."
+else
+  echo "No LXNS data: kept the old data/areas.json."
+fi

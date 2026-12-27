@@ -134,6 +134,11 @@ h1 {
 h1 span {
   color: var(--accent);
 }
+.navs {
+  display: flex;
+  gap: 1rem;
+  flex: none;
+}
 .nav {
   color: var(--accent);
   font-weight: 600;
@@ -146,6 +151,19 @@ h1 span {
   }
   h1 {
     font-size: 1.2rem;
+  }
+}
+/* Small phones: keep the title and both links on one line */
+@media (max-width: 360px) {
+  header {
+    gap: 0.5rem;
+  }
+  h1 {
+    font-size: 1.1rem;
+  }
+  .navs {
+    gap: 0.6rem;
+    font-size: 0.9rem;
   }
 }
 
