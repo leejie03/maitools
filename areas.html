@@ -50,10 +50,35 @@
 
       /* One card per area; its contents are drawn when it is first opened. */
       .area {
+        position: relative;
+        overflow: hidden;
+        isolation: isolate;
         background: var(--card);
         border: 1px solid var(--line);
         border-radius: var(--radius);
         margin-bottom: 0.6rem;
+      }
+      /* The area's frame picture behind the card: brightest in the top-left corner, fading
+         out towards the right and down. */
+      .backdrop {
+        position: absolute;
+        z-index: -1;
+        top: 0;
+        left: 0;
+        width: 100%;
+        max-width: 640px;
+        height: 180px;
+        object-fit: cover;
+        object-position: center 30%;
+        opacity: 0.32;
+        pointer-events: none;
+        -webkit-mask-image: radial-gradient(farthest-side at 0 0, #000 15%, transparent);
+        mask-image: radial-gradient(farthest-side at 0 0, #000 15%, transparent);
+      }
+      @media (prefers-color-scheme: light) {
+        .backdrop {
+          opacity: 0.24;
+        }
       }
       .area summary {
         display: flex;
@@ -77,6 +102,9 @@
       }
       .area-name {
         font-weight: 700;
+        text-shadow:
+          0 0 6px var(--card),
+          0 0 2px var(--card);
       }
       .body {
         padding: 0 0.85rem 0.85rem;
@@ -258,6 +286,15 @@
         return n + h;
       }
 
+      // The frame (or else the name plate) as the card's backdrop, shrunk by LXNS's image
+      // server to a small WebP. Inside the summary, since a closed card hides everything else.
+      function backdrop(a) {
+        const [kind, list] = a.frame.length ? ['frame', a.frame] : ['plate', a.plate];
+        if (!list.length) return '';
+        const src = `${IMG}${kind}/${list[0][0]}.png?imageView2/2/w/800/format/webp/q/70`;
+        return `<img class="backdrop" src="${src}" alt="" loading="lazy" decoding="async" />`;
+      }
+
       // The inside of an area card; drawn on first open, so pictures load only then.
       function body(a) {
         const how = (s) => (s ? `<div class="how">${ja(s)}</div>` : '');
@@ -316,7 +353,7 @@
           shown++;
           const d = document.createElement('details');
           d.className = 'area';
-          d.innerHTML = `<summary><span class="area-name">${ja(a.name)}</span></summary><div class="body"></div>`;
+          d.innerHTML = `<summary>${backdrop(a)}<span class="area-name">${ja(a.name)}</span></summary><div class="body"></div>`;
           d.addEventListener('toggle', () => {
             const b = d.querySelector('.body');
             if (d.open && !b.childElementCount) b.innerHTML = body(a);
