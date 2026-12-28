@@ -502,7 +502,7 @@
           <span class="lead" aria-hidden="true">Now</span>
           <button type="button" class="chip jp" data-server="JP" aria-pressed="false">JP</button>
           <button type="button" class="chip ww" data-server="WW" aria-pressed="false">WW</button>
-          <button type="button" class="chip cn" data-server="CN" aria-pressed="false">CN</button>
+          <button type="button" class="chip cn" data-server="CN" aria-pressed="false" title="Running in CN now, or coming to CN (planned or estimated)">CN</button>
         </div>
         </div>
       </div>
@@ -630,7 +630,9 @@
         let shown = 0;
         for (const a of AREAS) {
           if (kind && a.collab !== (kind === 'collab')) continue;
-          if (servers.size && !liveIn(a).regions.some((k) => servers.has(k))) continue;
+          // CN also takes the areas coming to CN (a planned or estimated date)
+          if (servers.size && !liveIn(a).regions.some((k) => servers.has(k)) && !(servers.has('CN') && expectedCn(a)))
+            continue;
           const inName = !q || a.search[0].includes(q);
           if (!inName && !a.search[1].includes(q)) continue;
           shown++;
