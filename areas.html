@@ -78,6 +78,32 @@
         corner-shape: round;
         box-shadow: 0 0 0 1px rgb(0 0 0 / 0.25);
       }
+      /* Smaller in the dates line and the dates inside a card */
+      .dates span {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.3rem;
+      }
+      .dates .flag,
+      .when .flag {
+        width: 15px;
+        height: 10px;
+        border-radius: 2px;
+        corner-shape: round;
+        box-shadow: 0 0 0 1px rgb(0 0 0 / 0.25);
+      }
+      .dates .globe,
+      .when .globe {
+        width: 12px;
+        height: 12px;
+        margin-inline: 1.5px;
+        color: var(--text);
+      }
+      .when dt {
+        display: flex;
+        align-items: center;
+        height: 1.45em;
+      }
       .live .globe {
         display: block;
         width: 18px;
@@ -99,14 +125,27 @@
         }
       }
       /* An ended area: a greyed backdrop and name */
+      /* An inactive area (over everywhere we know of): sunk into the page, faded and grey */
+      .area.ended {
+        background: color-mix(in srgb, var(--card) 45%, var(--bg));
+        border-style: dashed;
+      }
       .area.ended .backdrop {
         filter: grayscale(1);
-        opacity: 0.18;
+        opacity: 0.1;
+      }
+      .area.ended summary > :not(.backdrop) {
+        opacity: 0.5;
+      }
+      .area.ended summary svg {
+        filter: grayscale(1);
       }
       /* When the area ran: under its name */
       .dates {
-        display: block;
-        margin-top: 0.1rem;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0 0.75rem;
+        margin-top: 0.15rem;
         font-size: 0.75rem;
         font-weight: 400;
         color: var(--muted);
@@ -489,7 +528,7 @@
           const jp = jpStatus(a);
           const live = liveIn(a);
           // Over everywhere we know of: greyed.
-          const ended = jp?.kind === 'ended' && !live.regions.length;
+          const ended = !live.regions.length && (jp?.kind === 'ended' || timeLimitedOver(a));
           d.className = 'area' + (a.collab ? ' collab' : '') + (ended ? ' ended' : '');
           // One pill: the servers where this time-limited area runs now. Under the name: the
           // month each region got it (the full dates are inside).
@@ -538,6 +577,11 @@
       // Where a time-limited area runs today: JP from the gamerch status (running or rerun),
       // and any region whose dated period (RemyWiki) includes today. A regular area (no end
       // date) stays in the game, so it gets no pill.
+      // Every known period has an end date, and all are past: the area is gone everywhere.
+      function timeLimitedOver(a) {
+        const all = Object.values(periodsOf(a)).flat();
+        return all.length > 0 && all.every(([, to]) => to && to < today);
+      }
       function liveIn(a) {
         const per = periodsOf(a);
         const jp = jpStatus(a);
@@ -593,8 +637,8 @@
       function firstMonths(a) {
         return Object.entries(periodsOf(a))
           .filter(([, p]) => p.length)
-          .map(([k, p]) => `${k} ${ymd((p[0][0] || p[0][1]).slice(0, 7))}`)
-          .join(' · ');
+          .map(([k, p]) => `<span>${SERVER[k]}${ymd((p[0][0] || p[0][1]).slice(0, 7))}</span>`)
+          .join('');
       }
       // Opened card: every period, per region.
       function whenHtml(a) {
@@ -603,7 +647,7 @@
         const one = ([from, to]) => (to ? `${from ? ymd(from) : ''}～${ymd(to)}` : `Since ${ymd(from)}`);
         return (
           '<dl class="when">' +
-          rows.map(([k, p]) => `<dt>${k}</dt><dd>${p.map((x) => `<span>${one(x)}</span>`).join('')}</dd>`).join('') +
+          rows.map(([k, p]) => `<dt>${SERVER[k]}</dt><dd>${p.map((x) => `<span>${one(x)}</span>`).join('')}</dd>`).join('') +
           '</dl>'
         );
       }
