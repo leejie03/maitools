@@ -63,52 +63,64 @@
         background: var(--accent);
         font-weight: 600;
       }
-      /* At the right of a card: the servers where it runs now, as flags (a globe for WW) */
+      /* At the right of a card: the servers where it runs now, as letter pills */
       .live {
         flex: none;
         display: flex;
         align-items: center;
         gap: 0.35rem;
       }
-      .live .flag {
-        display: block;
+      .srv {
+        display: inline-grid;
+        place-items: center;
+        flex: none;
         width: 24px;
         height: 16px;
-        border-radius: 3px;
+        border-radius: 999px;
         corner-shape: round;
-        box-shadow: 0 0 0 1px rgb(0 0 0 / 0.25);
+        font-size: 9px;
+        font-weight: 800;
+        line-height: 1;
+        letter-spacing: 0.03em;
+        text-shadow: none; /* not the area name's glow */
+      }
+      /* Soft tints, not solid flags: JP rose, CN amber, WW blue */
+      .srv.jp {
+        --c: #c8435a;
+      }
+      .srv.cn {
+        --c: #b7791f;
+      }
+      .srv.ww {
+        --c: #3b78c4;
+      }
+      .srv {
+        color: var(--c);
+        background: color-mix(in srgb, var(--c) 14%, transparent);
+        box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 35%, transparent);
+      }
+      @media (prefers-color-scheme: dark) {
+        .srv {
+          color: color-mix(in srgb, var(--c) 60%, #fff);
+          background: color-mix(in srgb, var(--c) 22%, transparent);
+        }
       }
       /* Smaller in the dates line and the dates inside a card */
-      .dates span {
+      .dates > span {
         display: inline-flex;
         align-items: center;
         gap: 0.3rem;
       }
-      .dates .flag,
-      .when .flag {
-        width: 15px;
-        height: 10px;
-        border-radius: 2px;
-        corner-shape: round;
-        box-shadow: 0 0 0 1px rgb(0 0 0 / 0.25);
-      }
-      .dates .globe,
-      .when .globe {
-        width: 12px;
-        height: 12px;
-        margin-inline: 1.5px;
-        color: var(--text);
+      .dates .srv,
+      .when .srv {
+        width: 20px;
+        height: 13px;
+        font-size: 7.5px;
       }
       .when dt {
         display: flex;
         align-items: center;
         height: 1.45em;
-      }
-      .live .globe {
-        display: block;
-        width: 18px;
-        height: 18px;
-        color: var(--text);
       }
       /* Collab areas: two linked rings before the name (also the Collab button's icon) */
       .collab-icon {
@@ -139,6 +151,12 @@
       }
       .area.ended summary svg {
         filter: grayscale(1);
+      }
+      /* Server pills on an inactive card: neutral, still readable */
+      .area.ended summary .srv {
+        color: var(--muted);
+        background: none;
+        box-shadow: inset 0 0 0 1px var(--muted);
       }
       /* When the area ran: under its name */
       .dates {
@@ -444,12 +462,10 @@
 
       const COLLAB =
         '<svg class="collab-icon" viewBox="0 0 20 16" fill="none" stroke="currentColor" stroke-width="2" role="img" aria-label="Collab"><circle cx="7" cy="8" r="5"/><circle cx="13" cy="8" r="5"/></svg>';
-      // The servers as simplified flags, and a globe for WW (the international version)
-      const SERVER = {
-        JP: '<svg class="flag" viewBox="0 0 30 20" role="img" aria-label="JP"><rect width="30" height="20" fill="#fff"/><circle cx="15" cy="10" r="6" fill="#bc002d"/></svg>',
-        WW: '<svg class="globe" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" role="img" aria-label="WW"><circle cx="10" cy="10" r="8"/><ellipse cx="10" cy="10" rx="3.4" ry="8"/><path d="M2 10h16M3.5 5.5h13M3.5 14.5h13"/></svg>',
-        CN: '<svg class="flag" viewBox="0 0 30 20" role="img" aria-label="CN"><rect width="30" height="20" fill="#de2910"/><g fill="#ffde00"><path d="M6.0 2.4 6.8 4.9 9.4 4.9 7.3 6.4 8.1 8.9 6.0 7.4 3.9 8.9 4.7 6.4 2.6 4.9 5.2 4.9Z"/><path d="M11.0 3.0 11.5 2.4 11.1 1.6 11.9 2.0 12.5 1.3 12.4 2.2 13.2 2.5 12.3 2.7 12.3 3.6 11.8 2.8Z"/><path d="M12.8 4.8 13.6 4.4 13.4 3.5 14.1 4.1 14.8 3.7 14.5 4.5 15.1 5.1 14.2 5.0 13.8 5.8 13.7 4.9Z"/><path d="M12.8 7.4 13.7 7.3 13.9 6.4 14.2 7.2 15.1 7.1 14.4 7.7 14.8 8.5 14.1 8.1 13.4 8.6 13.6 7.8Z"/><path d="M11.0 9.0 11.8 9.2 12.3 8.4 12.3 9.3 13.2 9.5 12.4 9.8 12.5 10.7 11.9 10.0 11.1 10.4 11.5 9.6Z"/></g></svg>',
-      };
+      // The servers as small pills with their letters, in their flags' colours (WW: blue)
+      const SERVER = Object.fromEntries(
+        ['JP', 'WW', 'CN'].map((k) => [k, `<span class="srv ${k.toLowerCase()}" role="img" aria-label="${k}">${k}</span>`]),
+      );
       const CHEVRON =
         '<svg class="chevron" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5"/></svg>';
 
