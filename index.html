@@ -746,11 +746,24 @@
         overscroll-behavior: contain;
         padding: 0.75rem 1rem calc(1rem + env(safe-area-inset-bottom));
       }
+      /* BPM, version and so on: stay in view under the title while the charts scroll */
       .facts {
+        flex: none;
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr));
-        gap: 0.5rem 1rem;
-        margin: 0 0 0.9rem;
+        grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr));
+        gap: 0.4rem 0.9rem;
+        margin: 0;
+        padding: 0.6rem 1rem 0.7rem;
+        border-bottom: 1px solid var(--line);
+      }
+      .facts:empty {
+        display: none;
+      }
+      .facts .wide {
+        grid-column: span 2;
+      }
+      .facts dd {
+        font-size: 0.92rem;
       }
       .facts dt,
       .notes dt {
@@ -1139,6 +1152,7 @@
           </div>
           <ui-dialog-close><button class="info-close" aria-label="Close">×</button></ui-dialog-close>
         </div>
+        <dl class="facts" id="infoFacts"></dl>
         <div class="info-body" id="infoBody"></div>
       </ui-dialog-content>
     </ui-dialog>
@@ -1744,7 +1758,7 @@
         `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="${colour}" stroke-width="2.6" stroke-linejoin="round">${shape}</svg>`;
       const NOTES = [
         ['Tap', NOTE_SVG('var(--note-tap)', '<circle cx="12" cy="12" r="7.5"/>')],
-        ['Hold', NOTE_SVG('var(--note-tap)', '<path d="M12 2.5l5.5 4.5v10l-5.5 4.5-5.5-4.5V7z"/>')],
+        ['Hold', NOTE_SVG('var(--note-tap)', '<path d="M1.8 12 6 6.8h12l4.2 5.2-4.2 5.2H6z"/>')],
         [
           'Slide',
           NOTE_SVG(
@@ -1772,25 +1786,27 @@
           `${jaText(row.title)} <span class="tag ${row.type}">${row.type}</span>`;
         document.getElementById('infoArtist').innerHTML = jaText(row.artist);
         const body = document.getElementById('infoBody');
+        const facts = document.getElementById('infoFacts');
+        facts.innerHTML = '';
         body.innerHTML = '<p class="info-none">Loading…</p>';
         dialog.api.open();
         const data = await loadInfo();
-        body.innerHTML = infoHtml(row, data);
+        [facts.innerHTML, body.innerHTML] = infoHtml(row, data);
         body.scrollTop = 0;
       }
 
       function infoHtml(row, data) {
         const info = infoFor(data, row);
         const [version, released, servers, charts] = info?.chart || [];
-        const fact = (label, value) => (value ? `<div><dt>${label}</dt><dd>${value}</dd></div>` : '');
-        let html =
-          '<dl class="facts">' +
+        const fact = (label, value, cls = '') =>
+          value ? `<div${cls && ` class="${cls}"`}><dt>${label}</dt><dd>${value}</dd></div>` : '';
+        const facts =
           fact('BPM', info?.bpm && esc(info.bpm)) +
           fact('Version', version && esc(version)) +
           fact('Released', released && esc(released.replaceAll('-', '.'))) +
           fact('Category', esc(row.category)) +
-          fact('Servers', servers?.length && esc(servers.join(' · '))) +
-          '</dl>';
+          fact('Servers', servers?.length && esc(servers.join(' · ')), 'wide');
+        let html = '';
         DIFFS.forEach(([d, label], i) => {
           const level = row.levels[d];
           if (!level) return;
@@ -1830,7 +1846,7 @@
           html += `<section class="chart" aria-label="${esc(label)}">${chart}</section>`;
         });
         if (!info) html += '<p class="info-none">No more details for this song yet.</p>';
-        return html;
+        return [facts, html];
       }
 
       async function load() {
