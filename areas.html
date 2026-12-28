@@ -39,6 +39,43 @@
         border: 1px solid var(--line);
         border-radius: calc(8px * var(--sq));
       }
+      /* All / SEGA / Collab: one segmented control */
+      .kinds {
+        display: inline-flex;
+        margin-top: 0.5rem;
+        padding: 2px;
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: calc(9px * var(--sq));
+      }
+      .kinds button {
+        font: inherit;
+        font-size: 0.85rem;
+        padding: 0.2rem 0.8rem;
+        color: var(--muted);
+        background: none;
+        border: 0;
+        border-radius: calc(7px * var(--sq));
+        cursor: pointer;
+      }
+      .kinds button[aria-pressed='true'] {
+        color: #fff;
+        background: var(--accent);
+        font-weight: 600;
+      }
+      /* Marks a collab area beside its name */
+      .collab {
+        flex: none;
+        padding: 0.05rem 0.45rem;
+        border-radius: 999px;
+        corner-shape: round;
+        font-size: 0.7rem;
+        font-weight: 700;
+        letter-spacing: 0.02em;
+        color: #fff;
+        background: color-mix(in srgb, var(--accent) 75%, #000);
+        align-self: center;
+      }
       #status:empty {
         display: none;
       }
@@ -253,6 +290,11 @@
           aria-label="Search areas, characters, collectibles or songs"
           autocomplete="off"
         />
+        <div class="kinds" role="group" aria-label="Show">
+          <button type="button" data-kind="" aria-pressed="true">All</button>
+          <button type="button" data-kind="sega" aria-pressed="false">SEGA</button>
+          <button type="button" data-kind="collab" aria-pressed="false">Collab</button>
+        </div>
         <div id="status">Loading…</div>
       </div>
       <div id="areas"></div>
@@ -348,12 +390,13 @@
         list.replaceChildren();
         let shown = 0;
         for (const a of AREAS) {
+          if (kind && a.collab !== (kind === 'collab')) continue;
           const inName = !q || a.search[0].includes(q);
           if (!inName && !a.search[1].includes(q)) continue;
           shown++;
           const d = document.createElement('details');
           d.className = 'area';
-          d.innerHTML = `<summary>${backdrop(a)}<span class="area-name">${ja(a.name)}</span></summary><div class="body"></div>`;
+          d.innerHTML = `<summary>${backdrop(a)}<span class="area-name">${ja(a.name)}</span>${a.collab ? '<span class="collab">Collab</span>' : ''}</summary><div class="body"></div>`;
           d.addEventListener('toggle', () => {
             const b = d.querySelector('.body');
             if (d.open && !b.childElementCount) b.innerHTML = body(a);
@@ -362,9 +405,8 @@
           if (q && !inName) d.open = true;
           list.append(d);
         }
-        document.getElementById('status').textContent = q
-          ? `${shown} of ${plural(AREAS.length, 'area')}`
-          : '';
+        document.getElementById('status').textContent =
+          q || kind ? `${shown} of ${plural(AREAS.length, 'area')}` : '';
       }
 
       async function load() {
@@ -391,6 +433,26 @@
           })
           .catch(() => {});
       }
+
+      // All / SEGA / Collab, remembered per browser like the song list's filters.
+      const KIND_KEY = 'maimai-songs:areaKind';
+      let kind = '';
+      try {
+        kind = localStorage.getItem(KIND_KEY) || '';
+      } catch {}
+      const kindButtons = [...document.querySelectorAll('.kinds button')];
+      const showKind = () =>
+        kindButtons.forEach((b) => b.setAttribute('aria-pressed', b.dataset.kind === kind));
+      showKind();
+      for (const b of kindButtons)
+        b.addEventListener('click', () => {
+          kind = b.dataset.kind;
+          try {
+            localStorage.setItem(KIND_KEY, kind);
+          } catch {}
+          showKind();
+          render();
+        });
 
       let timer;
       document.getElementById('search').addEventListener('input', () => {

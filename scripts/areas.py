@@ -16,7 +16,7 @@ How each thing is put in an area:
 - songs: their map, a Chinese area name, through the genre list's Chinese titles.
 Text matches take the longest area name, so "ちほー10" wins over "ちほー1".
 
-Output: {"areas": [{"name", "date", "songs": [title], "icon": [[id, name, how]],
+Output: {"areas": [{"name", "date", "collab", "songs": [title], "icon": [[id, name, how]],
 "plate": [...], "frame": [...], "title": [[name, colour, how]]}]}, newest area first.
 """
 
@@ -47,7 +47,7 @@ def main():
     zh = {}  # Chinese name -> JP name
     for g in genres:
         if 'ちほー' in g['genre'] or '区域' in g['title']:
-            areas[g['genre']] = {'name': g['genre'], 'order': g['id'], 'dates': [],
+            areas[g['genre']] = {'name': g['genre'], 'order': g['id'], 'dates': [], 'genres': set(),
                                  'songs': [], 'icon': [], 'plate': [], 'frame': [], 'title': []}
             zh[g['title']] = g['genre']
     keys = sorted(((norm(a), a) for a in areas), key=lambda k: -len(k[0]))
@@ -58,6 +58,8 @@ def main():
 
     def add(area, kind, item, row):
         areas[area][kind].append(row)
+        if kind != 'icon':  # an icon's genre is the area itself
+            areas[area]['genres'].add(item.get('genre', ''))
         if item.get('release_date'):
             areas[area]['dates'].append(item['release_date'])
 
@@ -89,6 +91,10 @@ def main():
         if not (a['icon'] or a['plate'] or a['frame'] or a['title'] or a['songs']):
             continue
         a['date'] = min(a.pop('dates'), default='')
+        # Collab areas: LXNS files their plates, frames and titles under イベントちほー only.
+        # SEGA's own use オリジナルちほー, or a genre of their own (月面ちほー).
+        genres = {g for g in a.pop('genres') if 'ちほー' in g}
+        a['collab'] = genres == {'イベントちほー'}
         out.append(a)
     out.sort(key=lambda a: (a['date'], a['order']), reverse=True)
     for a in out:
