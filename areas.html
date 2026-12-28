@@ -389,7 +389,7 @@
       .how {
         color: var(--muted);
         font-size: 0.75rem;
-        line-height: 1.35;
+        line-height: 1.25;
       }
 
       /* Icons: a grid of squares with the name below */
@@ -446,7 +446,7 @@
       /* Titles: a coloured bar like the game's title plates */
       .titles {
         display: grid;
-        gap: 0.35rem;
+        gap: 0.45rem;
         margin: 0;
         padding: 0;
         list-style: none;
@@ -455,7 +455,9 @@
         display: flex;
         flex-wrap: wrap;
         align-items: baseline;
-        gap: 0.05rem 0.6rem; /* a description on its own line sits close under its pill */
+        /* A description on its own line: further from its pill than its own lines are apart,
+           closer than the next title */
+        gap: 0.2rem 0.6rem;
       }
       /* Tight lines, so a long title wrapping stays one compact pill (a full pill radius
          would balloon on two lines) */
