@@ -740,7 +740,8 @@
         color: var(--muted);
         font-size: 0.9rem;
       }
-      .info-star {
+      /* Same box as the close button, so the two line up (beats the list's .star size) */
+      .star.info-star {
         align-self: flex-start;
         width: 32px;
         height: 32px;
@@ -756,8 +757,8 @@
         border: 0;
         border-radius: 50%;
         corner-shape: round;
-        font-size: 1.2rem;
-        line-height: 1;
+        display: grid;
+        place-items: center;
         color: var(--muted);
         background: var(--line);
         cursor: pointer;
@@ -1212,7 +1213,7 @@
             <div class="info-artist" id="infoArtist"></div>
           </div>
           <button class="star info-star" id="infoStar"></button>
-          <ui-dialog-close><button class="info-close" aria-label="Close">×</button></ui-dialog-close>
+          <ui-dialog-close><button class="info-close" aria-label="Close"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></ui-dialog-close>
         </div>
         <dl class="facts" id="infoFacts"></dl>
         <div class="info-body" id="infoBody"></div>
