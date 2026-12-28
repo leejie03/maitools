@@ -7,6 +7,8 @@
     <title>maimai DX songs</title>
     <script type="module" src="https://ui-sdk.dev/web@0.1.0-beta.26.js"></script>
     <link rel="stylesheet" href="https://ui-sdk.dev/web@0.1.0-beta.26.css" />
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="apple-touch-icon.png" />
     <link rel="stylesheet" href="shared.css" />
     <style>
       .wrap {
@@ -590,7 +592,17 @@
         margin-left: 0.3rem;
       }
       .cn-no {
+        display: inline-block;
+        padding: 0 0.3em;
+        font-size: 0.7rem;
+        font-weight: 700;
+        line-height: 1.45;
+        letter-spacing: 0.02em;
         color: var(--muted);
+        text-decoration: line-through;
+        text-decoration-thickness: 1.5px;
+        border: 1px solid color-mix(in srgb, var(--muted) 55%, transparent);
+        border-radius: calc(4px * var(--sq));
       }
 
       /* Range dots: a dot in the pill's top-right corner per range it matches.
@@ -1690,9 +1702,9 @@
           return `<td class="lv" data-label="${label}"><span class="pill ${d}${level ? '' : ' empty'}">${level ? esc(level) : '–'}</span>${inner}</td>`;
         }).join('');
         const type = `<span class="tag ${row.type}">${row.type}</span>`;
-        // Most songs are in CN too: only the ones that aren't get a mark.
-        const cnMark = row.cn ? '' : `<span class="cn-no" title="Not in the CN version">✗</span>`;
-        const cnText = row.cn ? '' : `<span class="cn-no">No CN</span>`;
+        // Most songs are in CN too: only the ones that aren't get a mark, a struck-out "CN".
+        const cnMark = row.cn ? '' : NO_CN;
+        const cnText = row.cn ? '' : NO_CN;
         // No src yet: coverObserver sets it when the row comes near the screen.
         const cover = row.image
           ? `<img decoding="async" width="52" height="52" alt="" data-src="${JACKET_URL}${encodeURIComponent(row.image)}">`
@@ -1710,6 +1722,9 @@
         tr.song = row;
         return tr;
       }
+
+      // Not in the CN version: a small outlined "CN", struck through.
+      const NO_CN = '<span class="cn-no" title="Not in the CN version" aria-label="Not in the CN version">CN</span>';
 
       function showBookmark(button, marked) {
         button.classList.toggle('on', marked);

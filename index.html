@@ -5,6 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
     <title>maimai DX tools</title>
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="apple-touch-icon.png" />
     <link rel="stylesheet" href="shared.css" />
     <style>
       :root {
@@ -55,7 +57,7 @@
       /* The status card's line: a dot and the summary */
       .live {
         display: flex;
-        align-items: center;
+        align-items: flex-start;
         gap: 0.45rem;
         margin-top: 0.15rem;
         font-size: 0.85rem;
@@ -67,6 +69,10 @@
         border-radius: 50%;
         corner-shape: round; /* a circle, not the site's squircle */
         background: var(--muted);
+      }
+      /* On the middle of the first line, also when the text wraps */
+      .live .dot {
+        margin-top: calc(0.5lh - 0.3rem);
       }
       .dot.ok {
         background: var(--basic);

@@ -5,6 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
     <title>maimai DX status</title>
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="apple-touch-icon.png" />
     <link rel="stylesheet" href="shared.css" />
     <style>
       :root {
@@ -31,7 +33,7 @@
       /* The overall line at the top */
       .summary {
         display: flex;
-        align-items: center;
+        align-items: flex-start;
         gap: 0.6rem;
         margin-top: 0.75rem;
         padding: 0.8rem 1rem;
@@ -56,8 +58,10 @@
         border: 1px solid var(--line);
         border-radius: var(--radius);
       }
+      /* Dots sit on the middle of the first line, also when the text wraps */
+      .summary .dot,
       .row .dot {
-        margin-top: 0.42rem;
+        margin-top: calc(0.5lh - 0.3rem);
       }
       .top {
         display: flex;
