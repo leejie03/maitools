@@ -78,6 +78,18 @@
       .jp.rerun {
         background: #2f73c9;
       }
+      /* Collab areas: two linked rings before the name (also the Collab button's icon) */
+      .collab-icon {
+        display: inline-block;
+        width: 1.15em;
+        height: 1.15em;
+        margin-right: 0.3em;
+        vertical-align: -0.2em;
+      }
+      /* In the name's colour, with the same glow, so it reads on any backdrop picture */
+      .area .collab-icon {
+        filter: drop-shadow(0 0 3px var(--card)) drop-shadow(0 0 1px var(--card));
+      }
       /* An ended area: a greyed backdrop and name */
       .area.ended .backdrop {
         filter: grayscale(1);
@@ -130,6 +142,10 @@
         pointer-events: none;
         -webkit-mask-image: radial-gradient(farthest-side at 0 0, #000 15%, transparent);
         mask-image: radial-gradient(farthest-side at 0 0, #000 15%, transparent);
+      }
+      /* A name plate has its own light border: zoom in so it falls outside the card */
+      .backdrop.plate {
+        transform: scale(1.15);
       }
       @media (prefers-color-scheme: light) {
         .backdrop {
@@ -316,7 +332,7 @@
         <div class="kinds" role="group" aria-label="Show">
           <button type="button" data-kind="" aria-pressed="true">All</button>
           <button type="button" data-kind="sega" aria-pressed="false">SEGA</button>
-          <button type="button" data-kind="collab" aria-pressed="false">Collab</button>
+          <button type="button" data-kind="collab" aria-pressed="false"><svg class="collab-icon" viewBox="0 0 20 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="7" cy="8" r="5" fill="currentColor" fill-opacity=".25"/><circle cx="13" cy="8" r="5" fill="currentColor" fill-opacity=".25"/></svg>Collab</button>
         </div>
         <div id="status">Loading…</div>
       </div>
@@ -351,6 +367,8 @@
         return n + h;
       }
 
+      const COLLAB =
+        '<svg class="collab-icon" viewBox="0 0 20 16" fill="none" stroke="currentColor" stroke-width="2" role="img" aria-label="Collab"><circle cx="7" cy="8" r="5" fill="currentColor" fill-opacity=".25"/><circle cx="13" cy="8" r="5" fill="currentColor" fill-opacity=".25"/></svg>';
       const CHEVRON =
         '<svg class="chevron" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5"/></svg>';
 
@@ -360,7 +378,7 @@
         const [kind, list] = a.frame.length ? ['frame', a.frame] : ['plate', a.plate];
         if (!list.length) return '';
         const src = `${IMG}${kind}/${list[0][0]}.png?imageView2/2/w/800/format/webp/q/70`;
-        return `<img class="backdrop" src="${src}" alt="" loading="lazy" decoding="async" />`;
+        return `<img class="backdrop ${kind}" src="${src}" alt="" loading="lazy" decoding="async" />`;
       }
 
       // The inside of an area card; drawn on first open, so pictures load only then.
@@ -424,14 +442,14 @@
           shown++;
           const d = document.createElement('details');
           const jp = jpStatus(a);
-          d.className = 'area' + (jp?.kind === 'ended' ? ' ended' : '');
+          d.className = 'area' + (a.collab ? ' collab' : '') + (jp?.kind === 'ended' ? ' ended' : '');
           // One pill at most: running or rerun. An ended area is greyed instead, and "Collab"
           // goes in the line under the name with the dates.
           const pill =
             jp && jp.kind !== 'ended' ? `<span class="jp ${jp.kind}" title="${esc(jp.title)}">${jp.label}</span>` : '';
-          const meta = [a.collab ? 'Collab' : '', jp?.dates ? `JP: ${jp.dates}` : ''].filter(Boolean).join(' · ');
+          const meta = jp?.dates ? `JP: ${jp.dates}` : '';
           d.innerHTML =
-            `<summary>${backdrop(a)}${CHEVRON}<span class="area-name">${ja(a.name)}` +
+            `<summary>${backdrop(a)}${CHEVRON}<span class="area-name">${a.collab ? COLLAB : ''}${ja(a.name)}` +
             `${meta ? `<span class="dates" ${jp ? `title="${esc(jp.title)}"` : ''}>${meta}</span>` : ''}</span>` +
             `${pill}</summary><div class="body"></div>`;
           d.addEventListener('toggle', () => {
