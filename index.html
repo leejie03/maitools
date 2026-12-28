@@ -146,6 +146,11 @@
       }
       .lv-combo [data-slot='combobox-content'] {
         min-width: 5rem;
+        background: var(--raised);
+        border-color: var(--raised-line);
+        box-shadow: var(--raised-shadow);
+        border-radius: calc(10px * var(--sq));
+        padding: 4px;
       }
       .lv-combo input {
         width: 2.2em;
@@ -1246,7 +1251,7 @@
         const combo = (end, label) => `
       <ui-combobox class="lv-combo" data-range="${id}" data-end="${end}" filter="startsWith" auto-highlight="always">
         <ui-combobox-input><input aria-label="Range ${n} ${label.toLowerCase()}" spellcheck="false" autocomplete="off" /></ui-combobox-input>
-        <ui-combobox-content hidden>
+        <ui-combobox-content side-offset="6" hidden>
           <ui-combobox-list>
             ${WHEEL_VALUES.map((v) => `<ui-combobox-item value="${v}" label="${LEVEL_LABEL[v]}">${LEVEL_LABEL[v]}</ui-combobox-item>`).join('')}
           </ui-combobox-list>
