@@ -74,8 +74,6 @@
         letter-spacing: 0.02em;
         color: #fff;
         background: color-mix(in srgb, var(--accent) 75%, #000);
-        align-self: center;
-        margin-left: auto;
       }
       #status:empty {
         display: none;
@@ -118,11 +116,11 @@
           opacity: 0.24;
         }
       }
+      /* One row: arrow, name (wrapping in its own column) and tags */
       .area summary {
         display: flex;
-        flex-wrap: wrap;
-        align-items: baseline;
-        gap: 0.15rem 0.75rem;
+        align-items: center;
+        gap: 0.6rem;
         padding: 0.7rem 0.85rem;
         cursor: pointer;
         list-style: none;
@@ -130,16 +128,19 @@
       .area summary::-webkit-details-marker {
         display: none;
       }
-      .area summary::before {
-        content: '▸';
+      .chevron {
+        flex: none;
         color: var(--muted);
         transition: rotate 0.15s;
       }
-      .area[open] summary::before {
+      .area[open] .chevron {
         rotate: 90deg;
       }
       .area-name {
+        flex: 1;
+        min-width: 0;
         font-weight: 700;
+        line-break: strict; /* no line starting with ー or a small kana */
         text-shadow:
           0 0 6px var(--card),
           0 0 2px var(--card);
@@ -330,6 +331,9 @@
         return n + h;
       }
 
+      const CHEVRON =
+        '<svg class="chevron" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5"/></svg>';
+
       // The frame (or else the name plate) as the card's backdrop, shrunk by LXNS's image
       // server to a small WebP. Inside the summary, since a closed card hides everything else.
       function backdrop(a) {
@@ -398,7 +402,7 @@
           shown++;
           const d = document.createElement('details');
           d.className = 'area';
-          d.innerHTML = `<summary>${backdrop(a)}<span class="area-name">${ja(a.name)}</span>${a.collab ? '<span class="collab">Collab</span>' : ''}</summary><div class="body"></div>`;
+          d.innerHTML = `<summary>${backdrop(a)}${CHEVRON}<span class="area-name">${ja(a.name)}</span>${a.collab ? '<span class="collab">Collab</span>' : ''}</summary><div class="body"></div>`;
           d.addEventListener('toggle', () => {
             const b = d.querySelector('.body');
             if (d.open && !b.childElementCount) b.innerHTML = body(a);
