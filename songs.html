@@ -592,10 +592,25 @@
       .tag.cn-no {
         padding: 0 calc(0.35rem - 1px);
         line-height: calc(0.6rem * 1.35 - 2px);
+        --strike: color-mix(in srgb, var(--muted) 60%, transparent);
         color: var(--muted);
-        text-decoration: line-through;
-        text-decoration-thickness: 1px;
-        border: 1px solid color-mix(in srgb, var(--muted) 60%, transparent);
+        border: 1px solid var(--strike);
+        position: relative;
+      }
+      /* One diagonal line over the whole pill and its text, from the top-left corner of its
+         box to the bottom-right one, so it crosses the rounded outline at both ends */
+      .tag.cn-no::after {
+        content: '';
+        position: absolute;
+        inset: -1px;
+        pointer-events: none;
+        background: linear-gradient(
+          to top right,
+          transparent calc(50% - 0.65px),
+          var(--muted) calc(50% - 0.65px),
+          var(--muted) calc(50% + 0.65px),
+          transparent calc(50% + 0.65px)
+        );
       }
 
       /* Range dots: a dot in the pill's top-right corner per range it matches.
@@ -1712,7 +1727,7 @@
         return tr;
       }
 
-      // Not in the CN version: an outlined pill like DX/STD, with "CN" struck through.
+      // Not in the CN version: an outlined "CN" pill like DX/STD, struck through diagonally (\\).
       const NO_CN = '<span class="tag cn-no" title="Not in the CN version" aria-label="Not in the CN version">CN</span>';
 
       function showBookmark(button, marked) {
