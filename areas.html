@@ -475,6 +475,8 @@
          gap between its lines stays smaller than that */
       .title.wrapped {
         padding-block: 0.2rem;
+        text-wrap: balance;
+        box-sizing: border-box;
       }
       .title.Bronze {
         background: #e2b48a;
@@ -700,13 +702,24 @@
           .map((x) => x.a);
       }
 
-      // Titles that wrap onto two or more lines get class "wrapped" (CSS can't tell).
+      // Titles that wrap onto two or more lines get class "wrapped" (CSS can't tell), with
+      // balanced lines, and are narrowed to their longest line: a wrapped box would otherwise
+      // keep the full width, with empty room after the lines.
       function markWrapped(root) {
-        for (const t of root.querySelectorAll('.title')) {
+        const lines = (t) => {
           const r = document.createRange();
           r.selectNodeContents(t);
-          const tops = new Set([...r.getClientRects()].map((x) => Math.round(x.top)));
-          t.classList.toggle('wrapped', tops.size > 1);
+          return [...r.getClientRects()];
+        };
+        for (const t of root.querySelectorAll('.title')) {
+          t.style.width = '';
+          t.classList.remove('wrapped');
+          if (new Set(lines(t).map((x) => Math.round(x.top))).size < 2) continue;
+          t.classList.add('wrapped');
+          const rs = lines(t);
+          const text = Math.max(...rs.map((x) => x.right)) - Math.min(...rs.map((x) => x.left));
+          const cs = getComputedStyle(t);
+          t.style.width = Math.ceil(text + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight)) + 1 + 'px';
         }
       }
       let rewrap;
