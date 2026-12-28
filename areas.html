@@ -86,9 +86,11 @@
         margin-right: 0.3em;
         vertical-align: -0.2em;
       }
-      /* In the name's colour, with the same glow, so it reads on any backdrop picture */
-      .area .collab-icon {
-        filter: drop-shadow(0 0 3px var(--card)) drop-shadow(0 0 1px var(--card));
+      /* White on dark cards; on light ones, the name's colour (white wouldn't show) */
+      @media (prefers-color-scheme: dark) {
+        .area:not(.ended) .collab-icon {
+          color: #fff;
+        }
       }
       /* An ended area: a greyed backdrop and name */
       .area.ended .backdrop {
