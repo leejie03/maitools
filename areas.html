@@ -336,8 +336,11 @@
         width: 72px;
         height: 72px;
         margin: 0 auto 0.2rem;
-        border-radius: calc(10px * var(--sq));
         background: var(--line);
+        /* The icons' own rounded corners (about 10px on 128px), so the grey placeholder
+           hides behind the picture once it loads */
+        border-radius: 7.8%;
+        corner-shape: round;
       }
 
       /* Plates and frames: wide pictures, one per row */
@@ -355,11 +358,13 @@
         width: 100%;
         height: auto;
         margin-bottom: 0.2rem;
-        border-radius: calc(6px * var(--sq));
         background: var(--line);
       }
       .plate img {
         aspect-ratio: 720 / 116;
+        /* The plates' own rounded corners: about 6px on 720 × 116 (frames are square) */
+        border-radius: 0.86% / 5.3%;
+        corner-shape: round;
       }
       .frame img {
         aspect-ratio: 1080 / 452;
