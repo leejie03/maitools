@@ -475,7 +475,6 @@
          gap between its lines stays smaller than that */
       .title.wrapped {
         padding-block: 0.2rem;
-        text-wrap: balance;
         box-sizing: border-box;
       }
       .title.Bronze {
@@ -702,9 +701,9 @@
           .map((x) => x.a);
       }
 
-      // Titles that wrap onto two or more lines get class "wrapped" (CSS can't tell), with
-      // balanced lines, and are narrowed to their longest line: a wrapped box would otherwise
-      // keep the full width, with empty room after the lines.
+      // Titles that wrap onto two or more lines get class "wrapped" (CSS can't tell), and are
+      // narrowed to their longest line: a wrapped box would otherwise keep the full width, with
+      // empty room after the last character that fits.
       function markWrapped(root) {
         const lines = (t) => {
           const r = document.createRange();
