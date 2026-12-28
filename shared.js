@@ -182,7 +182,7 @@ export function looseRomaji(text, dropSmallTsu = false) {
     .toLowerCase()
     .replace(/[^a-z0-9]/g, '')
     .replace(/m(?=[bmp])/g, 'n')
-    .replace(/tch/g, 'tty')
+    .replace(/c(?=ch)/g, 't') // kocchi = kotchi; tchi, tcha then go through chi, ch below
     .replace(/shi/g, 'si')
     .replace(/sh/g, 'sy')
     .replace(/chi/g, 'ti')

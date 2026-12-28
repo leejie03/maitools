@@ -491,6 +491,13 @@
       }
 
       /* Songs */
+      /* Found by the search inside an opened area: a faint accent tint around the item */
+      .body .hit {
+        --hit: color-mix(in srgb, var(--accent) 14%, transparent);
+        background: var(--hit);
+        box-shadow: 0 0 0 0.2rem var(--hit); /* less than half the gap: neighbours stay apart */
+        border-radius: calc(6px * var(--sq));
+      }
       .songs {
         display: grid;
         gap: 0.4rem;
@@ -575,7 +582,7 @@
     </div>
 
     <script type="module">
-      import { JACKET_URL, key, jaText, trackHeaderHeight } from './shared.js';
+      import { JACKET_URL, key, jaText, trackHeaderHeight, romajiKeys, romajiQuery } from './shared.js';
 
       trackHeaderHeight();
       const IMG = 'https://assets2.lxns.net/maimai/';
@@ -642,7 +649,7 @@
           html +=
             `<h2>Icons</h2><div class="icons">` +
             a.icon
-              .map(([id, name, d]) => `<div class="icon" title="${esc(d)}">${pic('icon', id, name)}${ja(name)}</div>`)
+              .map(([id, name, d]) => `<div class="icon" data-k="${esc(key(name))}" title="${esc(d)}">${pic('icon', id, name)}${ja(name)}</div>`)
               .join('') +
             `</div>`;
         for (const [kind, label] of [
@@ -653,14 +660,14 @@
             html +=
               `<h2>${label}</h2><div class="wide">` +
               a[kind]
-                .map(([id, name, d]) => `<figure class="${kind}">${pic(kind, id, name)}${caption(a, name, d)}</figure>`)
+                .map(([id, name, d]) => `<figure class="${kind}" data-k="${esc(key(name))}">${pic(kind, id, name)}${caption(a, name, d)}</figure>`)
                 .join('') +
               `</div>`;
         if (a.title.length)
           html +=
             `<h2>Titles</h2><ul class="titles">` +
             a.title
-              .map(([name, colour, d]) => `<li><span class="title ${esc(colour)}">${ja(name)}</span>${how(d)}</li>`)
+              .map(([name, colour, d]) => `<li data-k="${esc(key(name))}"><span class="title ${esc(colour)}">${ja(name)}</span>${how(d)}</li>`)
               .join('') +
             `</ul>`;
         if (a.songs.length)
@@ -672,7 +679,7 @@
                 const cover = j
                   ? `<img class="cover" src="${JACKET_URL}${encodeURIComponent(j)}" alt="" loading="lazy" />`
                   : `<span class="cover"></span>`;
-                return `<li>${cover}${ja(t)}</li>`;
+                return `<li data-k="${esc(key(t))}">${cover}${ja(t)}</li>`;
               })
               .join('') +
             `</ul>`;
@@ -735,13 +742,21 @@
         const byCn = servers.has('CN');
         let head = null; // the current group's header (CN order), and its count
         let group = -1;
+        // Romaji (or kana) on area names, with the song list's engine: "purojekuto" → プロジェクト
+        const qRomaji = q.length >= 2 ? romajiQuery(q) : '';
+        const hits = [];
         for (const a of byCn ? cnOrder() : AREAS) {
           if (kind && a.collab !== (kind === 'collab')) continue;
           // CN also takes the areas coming to CN (a planned or estimated date)
           if (servers.size && !liveIn(a).regions.some((k) => servers.has(k)) && !(servers.has('CN') && expectedCn(a)))
             continue;
-          const inName = !q || a.search[0].includes(q);
-          if (!inName && !a.search[1].includes(q)) continue;
+          const inName = !q || a.search[0].includes(q) || (qRomaji && a.search[2].includes(qRomaji));
+          if (inName || a.search[1].includes(q)) hits.push({ a, inName, g: byCn ? cnGroup(a) : 0 });
+        }
+        // Searching: areas whose name matches first, then those matching only inside (within
+        // each CN group); otherwise the order stays.
+        if (q) hits.sort((x, y) => x.g - y.g || y.inName - x.inName);
+        for (const { a, inName } of hits) {
           shown++;
           if (byCn && cnGroup(a) !== group) {
             group = cnGroup(a);
@@ -777,7 +792,12 @@
             `${pill}</summary><div class="body"></div>`;
           d.addEventListener('toggle', () => {
             const b = d.querySelector('.body');
-            if (d.open && !b.childElementCount) b.innerHTML = body(a);
+            if (d.open && !b.childElementCount) {
+              b.innerHTML = body(a);
+              // What the search found inside: a faint tint on those items
+              const q = key(document.getElementById('search').value);
+              if (q) for (const el of b.querySelectorAll('[data-k]')) el.classList.toggle('hit', el.dataset.k.includes(q));
+            }
             if (d.open) markWrapped(b);
           });
           // A match inside the area (a character, a song…): open it to show where.
@@ -1021,7 +1041,7 @@
         addJpOnly();
         for (const a of AREAS) {
           const names = [...a.icon, ...a.plate, ...a.frame].map((x) => x[1]).concat(a.title.map((x) => x[0]));
-          a.search = [key(a.name), key([...names, ...a.songs].join('\n'))];
+          a.search = [key(a.name), key([...names, ...a.songs].join('\n')), romajiKeys(a.name)];
         }
         render();
         // Covers are optional; the list works without them.
