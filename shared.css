@@ -153,17 +153,62 @@ h1 span {
     font-size: 1.2rem;
   }
 }
-/* Small phones: keep the title and both links on one line */
-@media (max-width: 360px) {
-  header {
-    gap: 0.5rem;
+/* Phones: the page links sit behind a menu button, in a popover under the title row.
+   Wider screens show them in the row; author styles beat the popover's own display: none. */
+.menu {
+  display: none;
+}
+.navs[popover] {
+  position: static;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  overflow: visible;
+}
+@media (max-width: 600px) {
+  .menu {
+    display: grid;
+    place-items: center;
+    flex: none;
+    align-self: center;
+    width: 36px;
+    height: 36px;
+    margin: -4px -6px -4px 0;
+    padding: 0;
+    border: 0;
+    border-radius: calc(8px * var(--sq));
+    color: var(--accent);
+    background: none;
+    cursor: pointer;
   }
-  h1 {
-    font-size: 1.1rem;
+  .menu:hover,
+  .menu:focus-visible {
+    background: var(--line);
   }
-  .navs {
-    gap: 0.6rem;
-    font-size: 0.9rem;
+  .navs[popover] {
+    position: fixed;
+    inset: auto 0.75rem auto auto;
+    top: calc(var(--head-h, 3rem) + 0.25rem);
+    flex-direction: column;
+    gap: 0;
+    min-width: 10rem;
+    padding: 0.35rem;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: 0 8px 24px rgb(0 0 0 / 0.25);
+  }
+  .navs[popover]:not(:popover-open) {
+    display: none;
+  }
+  .navs .nav {
+    padding: 0.6rem 0.75rem;
+    border-radius: calc(8px * var(--sq));
+  }
+  .navs .nav:hover {
+    background: var(--line);
   }
 }
 
