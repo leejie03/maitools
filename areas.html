@@ -420,8 +420,9 @@
       /* Tight lines, so a long title wrapping stays one compact pill (a full pill radius
          would balloon on two lines) */
       .title {
-        padding: 0.1rem 0.6rem;
-        line-height: 1.15;
+        /* The gap between wrapped lines stays smaller than the space above and below */
+        padding: 0.2rem 0.6rem;
+        line-height: 1.1;
         border-radius: 0.7em;
         corner-shape: round;
         font-size: 0.85rem;
