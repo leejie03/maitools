@@ -46,6 +46,32 @@
         flex-wrap: wrap;
         gap: 0.5rem;
         margin-top: 0.5rem;
+        container: toggles / inline-size;
+      }
+      /* Too narrow for the tabs and the chips on one line (about 294px): the tabs become a
+         dropdown, so the chips stay beside them. */
+      .kind-select {
+        display: none;
+        font: inherit;
+        font-size: 0.85rem;
+        height: 32px;
+        padding: 0 1.6rem 0 0.7rem;
+        color: var(--text);
+        background: var(--card)
+          url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23888' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E")
+          no-repeat right 0.6rem center / 0.6rem;
+        border: 1px solid var(--line);
+        border-radius: calc(9px * var(--sq));
+        appearance: none;
+        cursor: pointer;
+      }
+      @container toggles (width < 294px) {
+        .toggles .kinds {
+          display: none;
+        }
+        .toggles .kind-select {
+          display: block;
+        }
       }
       .kinds {
         display: inline-flex;
@@ -507,6 +533,11 @@
         <div id="status" aria-live="polite">Loading…</div>
         </div>
         <div class="toggles">
+        <select class="kind-select" aria-label="Show">
+          <option value="">All</option>
+          <option value="sega">SEGA</option>
+          <option value="collab">Collab</option>
+        </select>
         <div class="kinds" role="group" aria-label="Show">
           <button type="button" data-kind="" aria-pressed="true">All</button>
           <button type="button" data-kind="sega" aria-pressed="false">SEGA</button>
@@ -988,18 +1019,22 @@
       } catch {}
       if (!['sega', 'collab'].includes(kind)) kind = ''; // an unknown value: All
       const kindButtons = [...document.querySelectorAll('.kinds button[data-kind]')];
-      const showKind = () =>
+      const kindSelect = document.querySelector('.kind-select'); // the same, on narrow screens
+      const showKind = () => {
         kindButtons.forEach((b) => b.setAttribute('aria-pressed', b.dataset.kind === kind));
+        kindSelect.value = kind;
+      };
       showKind();
-      for (const b of kindButtons)
-        b.addEventListener('click', () => {
-          kind = b.dataset.kind;
-          try {
-            localStorage.setItem(KIND_KEY, kind);
-          } catch {}
-          showKind();
-          render();
-        });
+      function setKind(k) {
+        kind = k;
+        try {
+          localStorage.setItem(KIND_KEY, kind);
+        } catch {}
+        showKind();
+        render();
+      }
+      for (const b of kindButtons) b.addEventListener('click', () => setKind(b.dataset.kind));
+      kindSelect.addEventListener('change', () => setKind(kindSelect.value));
 
       // Running now in JP / WW / CN: any of the pressed ones, remembered per browser.
       const SERVERS_KEY = 'maimai-songs:areaServers';
