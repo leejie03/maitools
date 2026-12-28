@@ -467,7 +467,7 @@
         if (a.jpOnly)
           return (
             whenHtml(a) +
-            '<p class="how">No collectibles listed: LXNS, their source, covers the CN version and doesn\'t have this area.</p>'
+            '<p class="how">No collectibles listed: LXNS, their source, doesn\'t have this area.</p>'
           );
         const how = (s) => (s ? `<div class="how">${ja(s)}</div>` : '');
         const pic = (kind, id, alt) =>
@@ -581,6 +581,7 @@
       function timeLimitedOver(a) {
         const all = Object.values(periodsOf(a)).flat();
         return all.length > 0 && all.every(([, to]) => to && to < today);
+        // (a collab period with no end, from manual-dates.json, is still running)
       }
       // Not running anywhere, and over in JP (gamerch) or everywhere with dates (RemyWiki).
       function inactive(a) {
@@ -592,7 +593,9 @@
         const out = [];
         const notes = [];
         for (const k of ['JP', 'WW', 'CN']) {
-          let now = per[k].find(([from, to]) => to && (!from || from <= today) && today <= to);
+          let now = per[k].find(([from, to]) =>
+            to ? (!from || from <= today) && today <= to : a.collab && from && from <= today,
+          );
           if (k === 'JP' && jp) now = jp.kind === 'ended' ? null : now || [JP.get(bare(a.name))?.start, JP.get(bare(a.name))?.end];
           if (!now) continue;
           out.push(k);
@@ -621,11 +624,26 @@
       // [[start, end]] ("" end: a regular area, still there). From data/region-dates.json
       // (RemyWiki); JP from the gamerch wiki first, where it has the area.
       let REGIONS = new Map();
+      // data/manual-dates.json: dates added by hand, e.g. for CN collab areas the wikis lack.
+      // Per area and server they replace the wiki's dates; an area we don't have gets listed.
+      // A Chinese name ending in 区域 matches the Japanese one ending in ちほー.
+      let MANUAL = new Map();
       async function loadRegions() {
-        try {
-          const res = await fetch('data/region-dates.json', { cache: 'no-cache' });
-          if (res.ok) REGIONS = new Map(Object.entries(await res.json()).map(([k, v]) => [bare(k), v]));
-        } catch {}
+        const get = (url) =>
+          fetch(url, { cache: 'no-cache' })
+            .then((r) => (r.ok ? r.json() : {}))
+            .catch(() => ({}));
+        const [wiki, manual] = await Promise.all([get('data/region-dates.json'), get('data/manual-dates.json')]);
+        REGIONS = new Map(Object.entries(wiki).map(([k, v]) => [bare(k), v]));
+        for (const [name, v] of Object.entries(manual)) {
+          if (name.startsWith('_') || !v || typeof v !== 'object') continue; // "_how" and the like
+          const k = bare(name.replace(/\s*区域(\d*)$/, 'ちほー$1'));
+          const r = { ...REGIONS.get(k) };
+          for (const [region, p] of Object.entries(v))
+            if (Array.isArray(p) && p.length) r[region.toLowerCase()] = typeof p[0] === 'string' ? [p] : p;
+          REGIONS.set(k, r);
+          MANUAL.set(k, name.replace(/\s*区域(\d*)$/, 'ちほー$1'));
+        }
       }
       function periodsOf(a) {
         const r = REGIONS.get(bare(a.name)) || {};
@@ -648,7 +666,8 @@
       function whenHtml(a) {
         const rows = Object.entries(periodsOf(a)).filter(([, p]) => p.length);
         if (!rows.length) return '';
-        const one = ([from, to]) => (to ? `${from ? ymd(from) : ''}～${ymd(to)}` : `Since ${ymd(from)}`);
+        const one = ([from, to]) =>
+          to ? `${from ? ymd(from) : ''}～${ymd(to)}` : a.collab ? `${ymd(from)}～` : `Since ${ymd(from)}`;
         return (
           '<dl class="when">' +
           rows.map(([k, p]) => `<dt>${SERVER[k]}</dt><dd>${p.map((x) => `<span>${one(x)}</span>`).join('')}</dd>`).join('') +
@@ -660,9 +679,12 @@
       // dates only. Then everything goes newest first, by the JP start date where known.
       function addJpOnly() {
         const have = new Set(AREAS.map((a) => bare(a.name)));
-        for (const [k, s] of JP)
-          if (!have.has(k))
-            AREAS.push({ name: s.name, collab: true, jpOnly: true, date: '', songs: [], icon: [], plate: [], frame: [], title: [] });
+        const extra = [...[...JP].map(([k, s]) => [k, s.name]), ...MANUAL];
+        for (const [k, name] of extra)
+          if (!have.has(k)) {
+            have.add(k);
+            AREAS.push({ name, collab: true, jpOnly: true, date: '', songs: [], icon: [], plate: [], frame: [], title: [] });
+          }
         const start = (a) => {
           const s = JP.get(bare(a.name));
           const jp = periodsOf(a).JP.map((p) => p[0]).filter(Boolean);

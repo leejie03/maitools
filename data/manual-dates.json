@@ -1,0 +1,13 @@
+{
+  "_how": [
+    "Dates added by hand. They replace the wikis' dates for that area and server; an area not on the page gets added.",
+    "Key: the area's name, in Japanese (…ちほー) or Chinese (…区域). Spaces and full-/half-width don't matter.",
+    "Per server (jp, ww, cn): one period [start, end], or several [[start, end], [start, end]].",
+    "Dates as YYYY-MM-DD. Leave the end \"\" while a collab area runs and its end isn't known yet.",
+    "Keys starting with _ (like this one and _example) are skipped."
+  ],
+  "_example": {
+    "GRANRODEO区域": { "cn": ["2026-12-01", ""] },
+    "三枝明那ちほー": { "cn": [["2026-09-11", "2026-12-09"]] }
+  }
+}
