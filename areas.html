@@ -63,15 +63,7 @@
         background: var(--accent);
         font-weight: 600;
       }
-      /* Pills at the right of a card: JP status, then Collab */
-      .pills {
-        flex: none;
-        display: flex;
-        flex-direction: column;
-        align-items: flex-end;
-        gap: 0.25rem;
-      }
-      .collab,
+      /* The JP status pill at the right of a card */
       .jp {
         flex: none;
         padding: 0.05rem 0.45rem;
@@ -81,17 +73,10 @@
         font-weight: 700;
         letter-spacing: 0.02em;
         color: #fff;
-        background: color-mix(in srgb, var(--accent) 75%, #000);
-      }
-      .jp {
         background: #1f8a4c;
       }
       .jp.rerun {
         background: #2f73c9;
-      }
-      .jp.ended {
-        color: var(--muted);
-        background: var(--line);
       }
       /* An ended area: a greyed backdrop and name */
       .area.ended .backdrop {
@@ -440,13 +425,15 @@
           const d = document.createElement('details');
           const jp = jpStatus(a);
           d.className = 'area' + (jp?.kind === 'ended' ? ' ended' : '');
-          const pills =
-            (jp ? `<span class="jp ${jp.kind}" title="${esc(jp.title)}">${jp.label}</span>` : '') +
-            (a.collab ? '<span class="collab">Collab</span>' : '');
+          // One pill at most: running or rerun. An ended area is greyed instead, and "Collab"
+          // goes in the line under the name with the dates.
+          const pill =
+            jp && jp.kind !== 'ended' ? `<span class="jp ${jp.kind}" title="${esc(jp.title)}">${jp.label}</span>` : '';
+          const meta = [a.collab ? 'Collab' : '', jp?.dates ? `JP: ${jp.dates}` : ''].filter(Boolean).join(' · ');
           d.innerHTML =
             `<summary>${backdrop(a)}${CHEVRON}<span class="area-name">${ja(a.name)}` +
-            `${jp?.dates ? `<span class="dates">JP: ${jp.dates}</span>` : ''}</span>` +
-            `${pills ? `<span class="pills">${pills}</span>` : ''}</summary><div class="body"></div>`;
+            `${meta ? `<span class="dates" ${jp ? `title="${esc(jp.title)}"` : ''}>${meta}</span>` : ''}</span>` +
+            `${pill}</summary><div class="body"></div>`;
           d.addEventListener('toggle', () => {
             const b = d.querySelector('.body');
             if (d.open && !b.childElementCount) b.innerHTML = body(a);
@@ -474,7 +461,7 @@
           const what = s.kind === 'rerun' ? 'Rerun' : 'Running';
           return {
             kind: s.kind,
-            label: s.end ? `${s.kind === 'rerun' ? 'Rerun · ' : ''}Until ${md(s.end)}` : what,
+            label: s.kind === 'rerun' ? 'Rerun' : s.end ? `Until ${md(s.end)}` : what, // a rerun's end date is in the dates line
             title: `${what} in JP${range ? `: ${range}` : ''}`,
             dates: range || all, // a rerun with no dates of its own: when it ran before
           };
