@@ -597,6 +597,7 @@
             to ? (!from || from <= today) && today <= to : a.collab && from && from <= today,
           );
           if (k === 'JP' && jp) now = jp.kind === 'ended' ? null : now || [JP.get(bare(a.name))?.start, JP.get(bare(a.name))?.end];
+          if (!now && REGIONS.get(bare(a.name))?.live?.includes(k.toLowerCase())) now = ['', ''];
           if (!now) continue;
           out.push(k);
           notes.push(`${k}${now[1] ? ` until ${ymd(now[1])}` : ''}`);
@@ -640,7 +641,8 @@
           const k = bare(name.replace(/\s*区域(\d*)$/, 'ちほー$1'));
           const r = { ...REGIONS.get(k) };
           for (const [region, p] of Object.entries(v))
-            if (Array.isArray(p) && p.length) r[region.toLowerCase()] = typeof p[0] === 'string' ? [p] : p;
+            if (p === 'running') r.live = [...(r.live || []), region.toLowerCase()]; // running, dates not known
+            else if (Array.isArray(p) && p.length) r[region.toLowerCase()] = typeof p[0] === 'string' ? [p] : p;
           REGIONS.set(k, r);
           MANUAL.set(k, name.replace(/\s*区域(\d*)$/, 'ちほー$1'));
         }
