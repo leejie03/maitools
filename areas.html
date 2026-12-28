@@ -528,7 +528,7 @@
           const jp = jpStatus(a);
           const live = liveIn(a);
           // Over everywhere we know of: greyed.
-          const ended = !live.regions.length && (jp?.kind === 'ended' || timeLimitedOver(a));
+          const ended = inactive(a);
           d.className = 'area' + (a.collab ? ' collab' : '') + (ended ? ' ended' : '');
           // One pill: the servers where this time-limited area runs now. Under the name: the
           // month each region got it (the full dates are inside).
@@ -581,6 +581,10 @@
       function timeLimitedOver(a) {
         const all = Object.values(periodsOf(a)).flat();
         return all.length > 0 && all.every(([, to]) => to && to < today);
+      }
+      // Not running anywhere, and over in JP (gamerch) or everywhere with dates (RemyWiki).
+      function inactive(a) {
+        return !liveIn(a).regions.length && (jpStatus(a)?.kind === 'ended' || timeLimitedOver(a));
       }
       function liveIn(a) {
         const per = periodsOf(a);
@@ -664,9 +668,10 @@
           const jp = periodsOf(a).JP.map((p) => p[0]).filter(Boolean);
           return jp[0] || a.date || '';
         };
-        // Running first, then reruns, then the rest. (LXNS dates are CN ones, some of them in
-        // the future, so they would otherwise sort above areas running in JP now.)
-        const rank = (a) => (liveIn(a).regions.length ? 0 : 1);
+        // Running now first, then the other active areas (regular ones stay in the game), then
+        // the inactive ones; each newest first. (LXNS dates are CN ones, some in the future, so
+        // they would otherwise sort above areas running in JP now.)
+        const rank = (a) => (liveIn(a).regions.length ? 0 : inactive(a) ? 2 : 1);
         AREAS.sort((a, b) => rank(a) - rank(b) || start(b).localeCompare(start(a)));
       }
 
