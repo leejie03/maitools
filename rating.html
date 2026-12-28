@@ -422,6 +422,7 @@
       @media (max-width: 860px) {
         .wrap {
           padding: 0 0.75rem 1.5rem;
+          --gutter: 0.75rem;
         }
         .filters {
           margin: 0 -0.75rem 0.6rem;
@@ -447,9 +448,9 @@
   <body>
     <div class="wrap">
       <header>
-        <h1>maimai <span>DX</span> rating</h1>
+        <h1><a href="./" title="Home">maimai <span>DX</span> rating</a></h1>
         <button class="menu" popovertarget="pages" aria-label="Pages"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
-        <nav class="navs" id="pages" popover><a class="nav" href="./">Songs</a><a class="nav" href="areas">Areas</a></nav>
+        <nav class="navs" id="pages" popover><a class="nav" href="songs">Songs</a><a class="nav" href="areas">Areas</a><a class="nav" href="rating" aria-current="page">DX rating</a><a class="nav" href="status">Status</a></nav>
       </header>
       <div class="filters">
         <input

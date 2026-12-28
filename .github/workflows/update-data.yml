@@ -1,9 +1,8 @@
 name: Update song data and publish
 
 # Publishes the site to GitHub Pages (Settings → Pages → Source: GitHub Actions), with the
-# song data downloaded fresh on every run. The data in the repo is only committed when it
-# really changed; data/checked.json (when the data was last checked) is made at each run and
-# never committed.
+# song data downloaded fresh on every run. Changed data is committed, with data/checked.json
+# and data/status.json (each source's result, for the status page).
 on:
   push:
     branches: [main]
@@ -51,7 +50,7 @@ jobs:
       - name: Collect the site files
         run: |
           mkdir -p "$RUNNER_TEMP/site/data"
-          cp index.html rating.html areas.html shared.css shared.js "$RUNNER_TEMP/site/"
+          cp index.html songs.html areas.html rating.html status.html shared.css shared.js status.js "$RUNNER_TEMP/site/"
           cp data/*.json "$RUNNER_TEMP/site/data/"
 
       - uses: actions/configure-pages@v6

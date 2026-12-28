@@ -1,0 +1,2053 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>maimai DX songs</title>
+    <script type="module" src="https://ui-sdk.dev/web@0.1.0-beta.26.js"></script>
+    <link rel="stylesheet" href="https://ui-sdk.dev/web@0.1.0-beta.26.css" />
+    <link rel="stylesheet" href="shared.css" />
+    <style>
+      .wrap {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 0 1rem 1rem;
+      }
+      /* Status and bookmarks: under the pinned title row, scrolls away */
+      .head-info {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 0.25rem 1rem;
+        padding-bottom: 0.5rem;
+      }
+      /* One line, so a longer count never pushes the list down: on a very narrow screen the
+         end of the date is cut off instead. */
+      #status {
+        min-width: 0;
+        max-width: 100%;
+        overflow: hidden;
+        color: var(--muted);
+        font-size: 0.9rem;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+      }
+
+      /* Filter bar: stays at the top while scrolling */
+      .filters {
+        position: sticky;
+        top: var(--head-h, 0); /* below the pinned title row */
+        z-index: 2;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.5rem 1rem;
+        margin: 0 -1rem 0.75rem;
+        padding: 0.6rem 1rem;
+        background: color-mix(in srgb, var(--bg) 92%, transparent);
+        backdrop-filter: blur(8px);
+        border-bottom: 1px solid var(--line);
+      }
+      /* ui-sdk's theme tokens, matched to this page */
+      :root {
+        -webkit-tap-highlight-color: transparent; /* no grey flash on tap */
+        --ui-background: var(--card);
+        --ui-foreground: var(--text);
+        --ui-border: var(--line);
+        --ui-input: var(--line);
+        --ui-muted: color-mix(in srgb, var(--muted) 15%, transparent);
+        --ui-muted-foreground: var(--muted);
+        --ui-primary: var(--accent);
+        --ui-primary-foreground: #fff;
+        --ui-ring: var(--accent);
+      }
+
+      /* Level ranges: a button per range opens two wheels (From and To) */
+      .ranges {
+        display: flex;
+        gap: 0.5rem;
+      }
+      .range-btn {
+        display: flex;
+        align-items: center;
+        gap: 0.45rem;
+        font-variant-numeric: tabular-nums;
+      }
+      .range-btn .dot {
+        width: 0.7rem;
+        height: 0.7rem;
+        border-radius: 50%;
+        corner-shape: round;
+        flex: none;
+      }
+      /* The label never changes the button's width: hidden copies of the widest labels share
+         its grid cell. Each end has a fixed slot, so the 〜 stays put (13 → 13+). */
+      .range-btn .range-label {
+        flex: 1;
+        display: grid;
+        text-align: left;
+        white-space: nowrap;
+      }
+      .range-label > * {
+        grid-area: 1 / 1;
+      }
+      .range-label .sizer {
+        visibility: hidden;
+      }
+      .range-label .lv {
+        display: inline-block;
+        min-width: 3.2ch;
+      }
+      .range-label .lv.from {
+        text-align: right;
+      }
+      .range-label .sep {
+        margin: 0 0.3em;
+      }
+      .range-btn.off .range-label {
+        color: var(--muted);
+      }
+      /* With a mouse the range is two dropdowns in a box like the button; touch screens keep
+         the button and its wheels. */
+      .range-inline {
+        display: none;
+        align-items: center;
+        gap: 0.1rem;
+        height: 36px;
+        padding: 0 0.3rem 0 0.6rem;
+        border: 1px solid var(--line);
+        border-radius: calc(8px * var(--sq));
+        background: var(--card);
+        font-variant-numeric: tabular-nums;
+      }
+      .range-inline:focus-within {
+        border-color: var(--accent);
+      }
+      .range-inline .dot {
+        width: 0.7rem;
+        height: 0.7rem;
+        border-radius: 50%;
+        corner-shape: round;
+        flex: none;
+        margin-right: 0.3rem;
+      }
+      .range-inline .sep {
+        margin: 0 0.1rem;
+        color: var(--muted);
+      }
+      .lv-combo {
+        display: flex;
+        flex: none;
+        align-items: center;
+      }
+      .lv-combo > ui-combobox-input {
+        flex: none;
+      }
+      .lv-combo [data-slot='combobox-content'] {
+        min-width: 5rem;
+        background: var(--raised);
+        border-color: var(--raised-line);
+        box-shadow: var(--raised-shadow);
+        border-radius: calc(10px * var(--sq));
+        padding: 4px;
+      }
+      .lv-combo input {
+        width: 2.2em;
+        height: 30px;
+        padding: 0;
+        border: 0;
+        border-radius: calc(6px * var(--sq));
+        background: none;
+        color: var(--text);
+        font: inherit;
+        font-size: 16px;
+        text-align: center;
+        outline: none;
+      }
+      .lv-combo input:hover {
+        background: color-mix(in srgb, var(--muted) 12%, transparent);
+      }
+      .lv-combo input:focus {
+        background: color-mix(in srgb, var(--accent) 14%, transparent);
+      }
+      .range-inline.off .lv-combo input:not(:focus) {
+        color: var(--muted);
+      }
+      .range-inline .range-clear {
+        width: 22px;
+        height: 28px;
+        padding: 0;
+        border: 0;
+        background: none;
+        color: var(--muted);
+        font-size: 1.1rem;
+      }
+      @media (hover: hover) and (pointer: fine) {
+        .range-inline {
+          display: flex;
+        }
+        .ranges > ui-popover {
+          display: none;
+        }
+      }
+      .range-panel {
+        padding: 0.8rem;
+        width: 15rem;
+      }
+      /* As a sheet: edge to edge. web.css caps popovers at 20rem, which left the
+         sheet narrow in the bottom-left corner. */
+      .range-panel[data-presentation='sheet'] {
+        inset-inline: 0;
+        width: 100%;
+        max-width: none;
+        margin-inline: 0;
+        padding: 1rem 1rem calc(1rem + env(safe-area-inset-bottom));
+      }
+      .range-panel ui-popover-title {
+        display: block;
+        font-weight: 700;
+        margin-bottom: 0.4rem;
+      }
+      .wheels {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.75rem;
+      }
+      .wheel-label {
+        text-align: center;
+        font-size: 0.72rem;
+        font-weight: 700;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      /* The band behind the centre option; the list is transparent over it */
+      .wheel-box {
+        position: relative;
+        --opt: 40px; /* one option, the same with a mouse or a finger */
+      }
+      .wheel-box::before {
+        content: '';
+        position: absolute;
+        inset: 50% 0 auto;
+        height: var(--opt);
+        translate: 0 -50%;
+        border-radius: calc(8px * var(--sq));
+        background: color-mix(in srgb, var(--accent) 14%, transparent);
+        pointer-events: none;
+      }
+      .wheel {
+        position: relative;
+        display: block;
+        width: 100%;
+        min-width: 0;
+        height: 180px;
+        padding: calc((180px - var(--opt)) / 2) 0;
+        /* The tilted options are drawn a little wider than the wheel: without overflow-x a
+           diagonal swipe can roll it sideways. */
+        overflow: hidden auto;
+        touch-action: pan-y;
+        overscroll-behavior: contain;
+        scroll-snap-type: y mandatory;
+        scrollbar-width: none;
+        border: 0;
+        background: none;
+        border-radius: calc(8px * var(--sq));
+        mask-image: linear-gradient(transparent, #000 30%, #000 70%, transparent);
+      }
+      .wheel::-webkit-scrollbar {
+        display: none;
+      }
+      .wheel [role='option'] {
+        height: var(--opt);
+        min-height: 0; /* web.css gives touch screens 44px options */
+        padding: 0;
+        scroll-snap-align: center;
+        background: none;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.15rem;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        cursor: pointer;
+        /* max(x, -x) is abs(x), which older browsers lack */
+        transform: perspective(400px) rotateX(calc(var(--picker-offset, 0) * -24deg));
+        opacity: calc(1 - max(var(--picker-offset, 0), -1 * var(--picker-offset, 0)) * 0.28);
+      }
+      .wheel [role='option'][data-selected] {
+        color: var(--accent);
+        background: none;
+      }
+      .pop-actions {
+        display: flex;
+        justify-content: space-between;
+        gap: 0.5rem;
+        margin-top: 0.7rem;
+      }
+      .pop-actions button[data-variant='solid'] {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #fff;
+      }
+      .other {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        flex: 1;
+        min-width: 240px;
+      }
+      input[type='search'],
+      button {
+        font: inherit;
+        font-size: 16px; /* 16px stops iOS from zooming in on focus */
+        height: 36px;
+        padding: 0 0.5rem;
+        color: var(--text);
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: calc(8px * var(--sq));
+      }
+      input[type='search'] {
+        flex: 1;
+        min-width: 0;
+      }
+      button {
+        cursor: pointer;
+        padding: 0 0.8rem;
+      }
+      /* Hover looks only where there is a real pointer: on touch screens they stick after a tap. */
+      @media (hover: hover) {
+        button:hover {
+          border-color: var(--muted);
+        }
+      }
+      /* ☆ and CN: chips like the buttons, over a hidden real checkbox (keys and screen
+         readers still work). On, they fill with their colour. */
+      .check {
+        --on: var(--accent);
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 36px;
+        height: 36px;
+        padding: 0 0.7rem;
+        border: 1px solid var(--line);
+        border-radius: calc(8px * var(--sq));
+        background: var(--card);
+        color: var(--muted);
+        font-weight: 600;
+        cursor: pointer;
+        user-select: none;
+        white-space: nowrap;
+        transition:
+          background 0.15s,
+          border-color 0.15s,
+          color 0.15s;
+      }
+      .check input {
+        position: absolute;
+        inset: 0;
+        margin: 0;
+        opacity: 0;
+        cursor: pointer;
+      }
+      .check:has(input:checked) {
+        border-color: var(--on);
+        background: color-mix(in srgb, var(--on) 18%, var(--card));
+        color: color-mix(in srgb, var(--on) var(--mix-amount), var(--mix-to));
+      }
+      .check:has(input:focus-visible) {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+      .check.bm-check {
+        --on: #f5b301;
+        padding: 0 0.55rem;
+        font-size: 1.1rem;
+      }
+      .check.bm-check .star-icon::before {
+        content: '☆';
+      }
+      .check.bm-check:has(input:checked) .star-icon::before {
+        content: '★';
+      }
+      .check.cn-check {
+        --on: var(--basic);
+      }
+      /* The ranges' on/off switch. On (the default) it filters; it only looks lit while a
+         range is set, since otherwise there is nothing to filter. Off, every chart shows,
+         the ones in the ranges keep their dots, and the range controls dim. */
+      .ranges > .range-filter {
+        flex: none;
+        align-self: stretch;
+        height: auto;
+        padding: 0 0.5rem;
+      }
+      /* Off: a slash through the funnel, with a gap cut around it so it stays apart from the
+         funnel's own slanted sides. */
+      .range-filter .off {
+        display: none;
+      }
+      .range-filter:not(:has(input:checked)) .body {
+        mask: url(#funnel-cut);
+      }
+      .range-filter:not(:has(input:checked)) .off {
+        display: inline;
+      }
+      .ranges:not(.set) > .range-filter:has(input:checked) {
+        border-color: var(--line);
+        background: var(--card);
+        color: var(--muted);
+      }
+      .ranges:has(#rangeFilter:not(:checked)) :is(.range-btn, .range-inline) {
+        opacity: 0.5;
+      }
+      @media (hover: hover) {
+        .check:hover {
+          border-color: var(--muted);
+        }
+      }
+
+      /* Table */
+      .table-wrap {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+      }
+      /* Fixed layout: column widths come from <colgroup> and never change with the content.
+     Only the song column takes the remaining space. */
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        table-layout: fixed;
+      }
+      .table-wrap {
+        container-type: inline-size;
+        --lv-w: 3.8rem;
+        --cn-w: 2.6rem;
+        --bm-w: 2.6rem;
+      }
+      col.c-lv {
+        width: var(--lv-w);
+      }
+      col.c-cn {
+        width: var(--cn-w);
+      }
+      col.c-bm {
+        width: var(--bm-w);
+      }
+      /* Category: at most 30% of the song column (= 0.3 / 1.3 of the space the two share), and at most 10.5rem.
+     The shared space is the table width minus the 5 level columns, CN and the bookmark column. */
+      col.c-cat {
+        width: min(10.5rem, (100cqw - 5 * var(--lv-w) - var(--cn-w) - var(--bm-w)) * 0.3 / 1.3);
+      }
+      td.bmc {
+        text-align: center;
+      }
+      /* Link to the chart's DX rating table, under the star */
+      .rate {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 30px;
+        height: 26px;
+        margin: 0 auto;
+        border-radius: calc(8px * var(--sq));
+        color: var(--muted);
+        opacity: 0.7;
+      }
+      @media (hover: hover) {
+        .rate:hover {
+          opacity: 1;
+          color: var(--accent);
+          background: color-mix(in srgb, var(--muted) 15%, transparent);
+        }
+      }
+      .sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
+      }
+      th,
+      td {
+        padding: 0.45rem 0.45rem;
+        text-align: left;
+        vertical-align: middle;
+      }
+      th:first-child,
+      td:first-child {
+        padding-left: 0.7rem;
+      }
+      th:last-child,
+      td:last-child {
+        padding-right: 0.5rem;
+      }
+      thead th {
+        position: sticky;
+        top: calc(var(--head-h, 0px) + var(--filters-h, 0px));
+        z-index: 1;
+        background: var(--card);
+        font-size: 0.75rem;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--muted);
+        border-bottom: 1px solid var(--line);
+      }
+      thead th:first-child {
+        border-top-left-radius: var(--radius);
+      }
+      thead th:last-child {
+        border-top-right-radius: var(--radius);
+      }
+      thead th.lv,
+      thead th.cn,
+      td.cn {
+        text-align: center;
+      }
+      tbody tr + tr td {
+        border-top: 1px solid var(--line);
+      }
+      @media (hover: hover) {
+        tbody tr:hover {
+          background: color-mix(in srgb, var(--accent) 5%, transparent);
+        }
+      }
+      .title {
+        font-weight: 600;
+      }
+      .artist {
+        color: var(--muted);
+        font-size: 0.85rem;
+      }
+      .title,
+      .artist {
+        overflow-wrap: anywhere;
+      }
+      /* Sort reading, shown small above the title like furigana */
+      .kana {
+        color: var(--muted);
+        font-size: 0.68rem;
+        line-height: 1.1;
+        letter-spacing: 0.03em;
+        overflow-wrap: anywhere;
+      }
+      td.cat {
+        color: var(--muted);
+        font-size: 0.85rem;
+        white-space: normal;
+        overflow-wrap: anywhere;
+      }
+      td.lv {
+        text-align: center;
+      }
+      .credits {
+        margin: 1rem 0 0.5rem;
+        font-size: 0.75rem;
+        text-align: center;
+        color: var(--muted);
+      }
+      .credits a {
+        color: inherit;
+      }
+      /* The list keeps the row at the top of the screen in place itself (Safari has no scroll
+         anchoring); the browser's own anchoring on top of that would move it twice. */
+      html {
+        overflow-anchor: none;
+      }
+      /* Spacers standing in for the rows of the list that aren't drawn */
+      tbody tr.pad,
+      tbody tr.pad td {
+        display: block;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        background: none;
+      }
+      @media (min-width: 861px) {
+        tbody tr.pad {
+          display: table-row;
+        }
+        tbody tr.pad td {
+          display: table-cell;
+        }
+      }
+      td.lv .ds {
+        display: block;
+        margin-top: 0.15rem;
+        font-size: 0.7rem;
+        line-height: 1;
+        color: var(--muted);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .title .tag {
+        margin-left: 0.3rem;
+      }
+      .cn-no {
+        color: var(--muted);
+      }
+
+      /* Range dots: a dot in the pill's top-right corner per range it matches.
+         A pill in both ranges gets two: range 1 on the left, range 2 on the right.
+         The outline in the row's background colour keeps the dot apart from the pill. */
+      .pill {
+        position: relative;
+      }
+      tr {
+        --dot-cut: var(--card);
+      }
+      tr.bm {
+        --dot-cut: color-mix(in srgb, #f5b301 7%, var(--card));
+      }
+      .pill.hit1::after,
+      .pill.hit2::after,
+      .pill.hit1.hit2::before {
+        content: '';
+        position: absolute;
+        top: -3px;
+        right: -3px;
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        corner-shape: round;
+        background: var(--r1);
+        box-shadow: 0 0 0 2px var(--dot-cut);
+        pointer-events: none;
+      }
+      .pill.hit2::after {
+        background: var(--r2);
+      }
+      .pill.hit1.hit2::before {
+        right: 8px; /* range 1's dot, left of range 2's */
+      }
+      th.lv {
+        color: color-mix(in srgb, var(--c) var(--mix-amount), var(--mix-to));
+      }
+
+      .empty-state {
+        padding: 2rem;
+        text-align: center;
+        color: var(--muted);
+      }
+      .meta {
+        display: none;
+      } /* only shown in card view */
+
+      /* Bookmarks */
+      .song-wrap {
+        display: flex;
+        align-items: center;
+        gap: 0.35rem;
+      }
+      .song-text {
+        flex: 1;
+        min-width: 0;
+      }
+      /* Cover image. The grey box shows while loading, or if the image is missing. */
+      .cover {
+        flex: none;
+        width: 44px;
+        height: 44px;
+        padding: 0;
+        border: 0;
+        border-radius: calc(6px * var(--sq));
+        overflow: hidden;
+        background: var(--line);
+        margin-right: 0.2rem;
+        cursor: pointer;
+      }
+      /* The cover and title open the song's details */
+      td.song {
+        cursor: pointer;
+      }
+      @media (hover: hover) {
+        td.song:hover .title {
+          text-decoration: underline;
+          text-decoration-color: var(--line);
+          text-underline-offset: 0.2em;
+        }
+      }
+
+      /* Song details: a dialog, or a sheet on phones */
+      .info-panel {
+        width: min(34rem, calc(100% - 2rem));
+        padding: 0;
+        gap: 0;
+        overflow: hidden;
+        background: var(--bg);
+        border-color: var(--line);
+        border-radius: calc(16px * var(--sq));
+      }
+      .info-panel[data-presentation='sheet'] {
+        inset-inline: 0;
+        width: 100%;
+        max-width: none;
+        max-height: 88dvh;
+        margin-inline: 0;
+      }
+      .info-head {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        padding: 1rem 1rem 0.75rem;
+        border-bottom: 1px solid var(--line);
+      }
+      .info-head img {
+        flex: none;
+        width: 64px;
+        height: 64px;
+        border-radius: calc(8px * var(--sq));
+        background: var(--line);
+        object-fit: cover;
+      }
+      .info-head > div {
+        flex: 1;
+        min-width: 0;
+      }
+      .info-panel ui-dialog-title {
+        display: block;
+        font-size: 1.1rem;
+        font-weight: 700;
+        line-height: 1.3;
+      }
+      .info-artist {
+        color: var(--muted);
+        font-size: 0.9rem;
+      }
+      .info-close {
+        flex: none;
+        align-self: flex-start;
+        width: 32px;
+        height: 32px;
+        padding: 0;
+        border: 0;
+        border-radius: 50%;
+        corner-shape: round;
+        font-size: 1.2rem;
+        line-height: 1;
+        color: var(--muted);
+        background: var(--line);
+        cursor: pointer;
+      }
+      .info-body {
+        min-height: 0;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        padding: 0.75rem 1rem calc(1rem + env(safe-area-inset-bottom));
+      }
+      /* BPM, version and so on: stay in view under the title while the charts scroll */
+      .facts {
+        flex: none;
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr));
+        gap: 0.4rem 0.9rem;
+        margin: 0;
+        padding: 0.6rem 1rem 0.7rem;
+        border-bottom: 1px solid var(--line);
+      }
+      .facts:empty {
+        display: none;
+      }
+      .facts .wide {
+        grid-column: span 2;
+      }
+      .facts dd {
+        font-size: 0.92rem;
+      }
+      .facts dt,
+      .notes dt {
+        color: var(--muted);
+        font-size: 0.72rem;
+      }
+      .facts dd,
+      .notes dd {
+        margin: 0;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+      }
+      .chart {
+        padding: 0.7rem 0.75rem;
+        margin-bottom: 0.5rem;
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+      }
+      .chart-head {
+        display: flex;
+        align-items: baseline;
+        gap: 0.6rem;
+      }
+      .chart-head .pill {
+        width: 3.2rem;
+        flex: none;
+      }
+      .chart-head .const {
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+      }
+      .chart-head .designer {
+        min-width: 0;
+        margin-left: auto;
+        color: var(--muted);
+        font-size: 0.85rem;
+        text-align: right;
+        overflow-wrap: anywhere;
+      }
+      .notes {
+        display: grid;
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        gap: 0.25rem;
+        margin: 0.55rem 0 0;
+        text-align: center;
+      }
+      /* Note colours: pink taps and holds, blue slides and touches, orange breaks */
+      .notes {
+        --note-tap: #ff4f9a;
+        --note-slide: #23a5f5;
+        --note-touch-dot: #ffc31f;
+        --note-break: #ff8a1f;
+        align-items: end;
+      }
+      .notes dt {
+        display: flex;
+        justify-content: center;
+        align-items: flex-end;
+        height: 22px;
+      }
+      .notes.std {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+      }
+      .chart-tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.3rem;
+        margin-top: 0.55rem;
+      }
+      .chart-tags span {
+        padding: 0.1rem 0.5rem;
+        border-radius: 999px;
+        corner-shape: round;
+        font-size: 0.75rem;
+        color: var(--text);
+        background: color-mix(in srgb, var(--tc) 22%, transparent);
+      }
+      .info-none {
+        color: var(--muted);
+      }
+      .cover img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .star {
+        flex: none;
+        width: 30px;
+        height: 30px;
+        padding: 0;
+        border: 0;
+        border-radius: 50%;
+        corner-shape: round;
+        background: none;
+        color: var(--muted);
+        font-size: 1.15rem;
+        line-height: 1;
+        cursor: pointer;
+        opacity: 0.55;
+      }
+      @media (hover: hover) {
+        .star:hover {
+          opacity: 1;
+          background: color-mix(in srgb, var(--muted) 15%, transparent);
+          border: 0;
+        }
+      }
+      .star.on {
+        color: #f5b301;
+        opacity: 1;
+      }
+      .star.pop {
+        animation: pop 0.25s ease-out;
+      }
+      @keyframes pop {
+        50% {
+          transform: scale(1.35);
+        }
+      }
+      tr.bm td {
+        background: color-mix(in srgb, #f5b301 6%, transparent);
+      }
+      .bm-info {
+        color: var(--muted);
+        font-size: 0.9rem;
+      }
+      .bm-info[hidden] {
+        display: none;
+      }
+      .link-btn {
+        height: auto;
+        padding: 0;
+        border: 0;
+        background: none;
+        font-size: inherit;
+        color: var(--accent);
+        text-decoration: underline;
+        cursor: pointer;
+      }
+      @media (hover: hover) {
+        .link-btn:hover {
+          border: 0;
+        }
+      }
+
+      /* Phones and narrow windows: each chart becomes a card */
+      @media (max-width: 860px) {
+        .wrap {
+          padding: 0 0.75rem 0.75rem;
+          --gutter: 0.75rem;
+        }
+        .filters {
+          margin: 0 -0.75rem 0.6rem;
+          padding: 0.5rem 0.75rem;
+          gap: 0.4rem;
+        }
+        .ranges {
+          width: 100%;
+        }
+        .ranges > ui-popover {
+          flex: 1;
+          min-width: 0;
+        }
+        .range-inline {
+          flex: 1;
+        }
+        .range-btn {
+          width: 100%;
+          min-width: 0;
+        }
+        .other {
+          min-width: 0;
+          width: 100%;
+        }
+
+        .table-wrap {
+          background: none;
+          border: 0;
+        }
+        thead {
+          display: none;
+        }
+        table,
+        tbody {
+          display: block;
+        }
+        tbody tr {
+          display: grid;
+          grid-template-columns: repeat(5, 1fr);
+          gap: 0.45rem 0.5rem;
+          grid-template-areas: 'song song song song song' 'l1 l2 l3 l4 l5';
+          background: var(--card);
+          border: 1px solid var(--line);
+          border-radius: var(--radius);
+          padding: 0.65rem;
+          margin-bottom: 0.5rem;
+        }
+        tbody tr + tr td {
+          border-top: 0;
+        }
+        .cover {
+          width: 52px;
+          height: 52px;
+        }
+        td.song {
+          cursor: auto;
+        }
+        .song-wrap {
+          align-items: flex-start;
+        }
+        /* Star in the card's top-right corner; the category/CN block sits to its left */
+        tbody tr {
+          position: relative;
+          touch-action: manipulation;
+          -webkit-user-select: none;
+          user-select: none;
+        }
+        td.bmc {
+          position: absolute;
+          top: 0.45rem;
+          right: 0.4rem;
+        }
+        /* Keep all the text (not only the first lines) clear of the star and rating icon */
+        .song-text {
+          padding-right: 1.9rem;
+        }
+        tbody tr.bm {
+          background: color-mix(in srgb, #f5b301 7%, var(--card));
+          border-color: color-mix(in srgb, #f5b301 35%, var(--line));
+        }
+        tr.bm td {
+          background: none;
+        }
+        td,
+        td:first-child,
+        td:last-child {
+          padding: 0;
+        }
+        td.song {
+          grid-area: song;
+          min-width: 0;
+        }
+        /* Floats in the top-right corner, so the title can use all the space beside it */
+        .meta {
+          float: right;
+          display: flex;
+          flex-direction: column;
+          align-items: flex-end;
+          margin: 0 0 0.2rem 0.6rem;
+          font-size: 0.75rem;
+          color: var(--muted);
+          text-align: right;
+          line-height: 1.3;
+        }
+        td.cat,
+        td.cn {
+          display: none;
+        }
+        td.empty-state {
+          grid-column: 1 / -1;
+        }
+        td.lv {
+          width: auto;
+        }
+        td.lv:nth-of-type(3) {
+          grid-area: l1;
+        }
+        td.lv:nth-of-type(4) {
+          grid-area: l2;
+        }
+        td.lv:nth-of-type(5) {
+          grid-area: l3;
+        }
+        td.lv:nth-of-type(6) {
+          grid-area: l4;
+        }
+        td.lv:nth-of-type(7) {
+          grid-area: l5;
+        }
+        td.lv::before {
+          content: attr(data-label);
+          display: block;
+          font-size: 0.65rem;
+          font-weight: 700;
+          letter-spacing: 0.04em;
+          color: var(--muted);
+          margin-bottom: 0.15rem;
+        }
+        .pill {
+          width: 100%;
+          min-width: 0;
+          padding: 0.3rem 0;
+          font-size: 1rem;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header>
+        <h1><a href="./" title="Home">maimai <span>DX</span> songs</a></h1>
+        <button class="menu" popovertarget="pages" aria-label="Pages"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+        <nav class="navs" id="pages" popover><a class="nav" href="songs" aria-current="page">Songs</a><a class="nav" href="areas">Areas</a><a class="nav" href="rating">DX rating</a><a class="nav" href="status">Status</a></nav>
+      </header>
+      <div class="head-info">
+        <div id="status">Loading…</div>
+        <div class="bm-info" id="bmInfo" hidden>
+          <span class="star-icon" style="color: #f5b301">★</span>
+          <span id="bmCount">0</span> bookmarked ·
+          <button class="link-btn" id="bmClear">Clear all</button>
+        </div>
+      </div>
+
+      <div class="filters" id="filters">
+        <div class="ranges">
+          <ui-popover presentation="auto" id="range1"></ui-popover>
+          <ui-popover presentation="auto" id="range2"></ui-popover>
+          <label class="check range-filter" title="Hide charts outside the level ranges"
+            ><input id="rangeFilter" type="checkbox" checked aria-label="Hide charts outside the level ranges" /><svg class="funnel" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><mask id="funnel-cut"><rect width="24" height="24" fill="#fff"/><path d="M3 3l18 18" stroke="#000" stroke-width="5.5"/></mask><path class="body" d="M4 5h16l-6 7.5V19l-4-2v-4.5z"/><path class="off" d="M3 3l18 18"/></svg></label
+          >
+        </div>
+        <div class="other">
+          <input
+            id="search"
+            type="search"
+            placeholder="Search songs"
+            aria-label="Search title, artist or reading"
+          />
+          <label class="check bm-check" title="Bookmarked only"
+            ><input id="bmOnly" type="checkbox" aria-label="Bookmarked only" /><span class="star-icon" aria-hidden="true"></span
+          ></label>
+          <label class="check cn-check" title="On CN only"
+            ><input id="cnOnly" type="checkbox" aria-label="On CN only" />CN</label
+          >
+          <button id="reset">Reset</button>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <colgroup>
+            <col />
+            <col class="c-cat" />
+            <col class="c-lv" />
+            <col class="c-lv" />
+            <col class="c-lv" />
+            <col class="c-lv" />
+            <col class="c-lv" />
+            <col class="c-cn" />
+            <col class="c-bm" />
+          </colgroup>
+          <thead>
+            <tr>
+              <th>Song</th>
+              <th>Category</th>
+              <th class="lv basic">Bas</th>
+              <th class="lv advanced">Adv</th>
+              <th class="lv expert">Exp</th>
+              <th class="lv master">Mas</th>
+              <th class="lv remaster">Re:M</th>
+              <th class="cn">CN</th>
+              <th class="bmc"><span class="sr-only">Bookmark</span></th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <p class="credits">
+        Song data from <a href="https://maimai.sega.jp/" target="_blank" rel="noopener">SEGA</a>.
+        Internal levels from <a href="https://dxrating.net" target="_blank" rel="noopener">DXRating</a>
+        (dxrating.net), checked against
+        <a href="https://arcade-songs.zetaraku.dev/maimai/" target="_blank" rel="noopener">arcade-songs</a>
+        and <a href="https://www.diving-fish.com/maimaidx/prober/" target="_blank" rel="noopener">diving-fish</a>.
+      </p>
+    </div>
+
+    <ui-dialog id="songInfo" presentation="auto">
+      <ui-dialog-backdrop hidden></ui-dialog-backdrop>
+      <ui-dialog-content class="info-panel" initial-focus="content" hidden>
+        <div class="info-head">
+          <img id="infoCover" alt="" />
+          <div>
+            <ui-dialog-title id="infoTitle"></ui-dialog-title>
+            <div class="info-artist" id="infoArtist"></div>
+          </div>
+          <ui-dialog-close><button class="info-close" aria-label="Close">×</button></ui-dialog-close>
+        </div>
+        <dl class="facts" id="infoFacts"></dl>
+        <div class="info-body" id="infoBody"></div>
+      </ui-dialog-content>
+    </ui-dialog>
+
+    <script type="module">
+      import { bindScrollPicker } from 'https://ui-sdk.dev/web@0.1.0-beta.26/core.js';
+      import { sheetPhysics } from 'https://ui-sdk.dev/web@0.1.0-beta.26/drawer.js';
+      import {
+        DIFFS,
+        SORT_ORDER,
+        CHART_TYPES,
+        CATEGORIES,
+        UTAGE,
+        JACKET_URL,
+        levelValue,
+        key,
+        jaText,
+        readingToShow,
+        internalLevels,
+        romajiKeys,
+        romajiQuery,
+        trackHeaderHeight,
+      } from './shared.js';
+
+      trackHeaderHeight();
+
+      // A snappier phone sheet. ui-popover has no physics option, but its sheet reads
+      // these shared defaults each time it opens (default response 0.34 s).
+      sheetPhysics.ios.response = 0.2;
+
+
+      // Level choices for the range menus: 1, 1+, ... 15.
+      const LEVELS = [];
+      for (let n = 1; n <= 15; n++) {
+        LEVELS.push(String(n));
+        if (n < 15) LEVELS.push(n + '+');
+      }
+      const LOWEST = levelValue(LEVELS[0]),
+        HIGHEST = levelValue(LEVELS[LEVELS.length - 1]);
+
+      // Each range is a ui-sdk Popover holding two wheels (From and To): ui-sdk Listboxes
+      // that bindScrollPicker turns into wheels. Wheel values are level values as strings.
+      const WHEEL_VALUES = [...LEVELS].reverse().map((l) => String(levelValue(l))); // highest first
+      const LEVEL_LABEL = Object.fromEntries(LEVELS.map((l) => [String(levelValue(l)), l]));
+      const RANGE_IDS = ['range1', 'range2'];
+      const ENDS = [
+        ['min', 'From'],
+        ['max', 'To'],
+      ];
+      const fullRange = () => ({ min: String(LOWEST), max: String(HIGHEST) });
+      const ranges = { range1: fullRange(), range2: fullRange() };
+
+      // Remember the level selections in localStorage: [range1 min, max, range2 min, max].
+      // Keys keep the project's old name, so saved ranges and bookmarks carry over.
+      const RANGES_KEY = 'maimai-songs:ranges';
+      function saveRanges() {
+        const values = RANGE_IDS.flatMap((id) => [ranges[id].min, ranges[id].max]);
+        try {
+          localStorage.setItem(RANGES_KEY, JSON.stringify(values));
+        } catch {
+          /* storage blocked */
+        }
+      }
+      (function restoreRanges() {
+        let values;
+        try {
+          values = JSON.parse(localStorage.getItem(RANGES_KEY));
+        } catch {
+          return;
+        }
+        if (!Array.isArray(values)) return;
+        RANGE_IDS.forEach((id, i) =>
+          ENDS.forEach(([end], j) => {
+            const value = values[i * 2 + j];
+            if (WHEEL_VALUES.includes(value)) ranges[id][end] = value;
+          }),
+        );
+      })();
+
+      const rangeText = (from, to) =>
+        `<span class="lv from">${from}</span><span class="sep">〜</span><span class="lv">${to}</span>`;
+      function buildRange(id, n) {
+        const wheel = (end, label) => `
+    <div>
+      <div class="wheel-label" id="${id}-${end}-label">${label}</div>
+      <div class="wheel-box">
+        <ui-listbox class="wheel" data-range="${id}" data-end="${end}" aria-labelledby="${id}-${end}-label">
+          ${WHEEL_VALUES.map((v) => `<ui-listbox-item value="${v}">${LEVEL_LABEL[v]}</ui-listbox-item>`).join('')}
+        </ui-listbox>
+      </div>
+    </div>`;
+        document.getElementById(id).innerHTML = `
+    <ui-popover-trigger>
+      <button class="range-btn" aria-label="Range ${n} levels">
+        <span class="dot" style="background:var(--r${n})"></span><span class="range-label"
+          ><span class="now"></span><span class="sizer" aria-hidden="true">${rangeText('14+', '14+')}</span
+          ><span class="sizer" aria-hidden="true">Any level</span></span
+        >
+      </button>
+    </ui-popover-trigger>
+    <ui-popover-content class="range-panel">
+      <ui-popover-title>Range ${n}</ui-popover-title>
+      <div class="wheels">${ENDS.map(([end, label]) => wheel(end, label)).join('')}</div>
+      <div class="pop-actions">
+        <button class="range-clear" data-range="${id}">Any level</button>
+        <ui-popover-close><button data-variant="solid">Done</button></ui-popover-close>
+      </div>
+    </ui-popover-content>`;
+        // With a mouse: the same range as two dropdowns you can type into (13, then Enter).
+        const combo = (end, label) => `
+      <ui-combobox class="lv-combo" data-range="${id}" data-end="${end}" filter="startsWith" auto-highlight="always">
+        <ui-combobox-input><input aria-label="Range ${n} ${label.toLowerCase()}" spellcheck="false" autocomplete="off" /></ui-combobox-input>
+        <ui-combobox-content side-offset="6" hidden>
+          <ui-combobox-list>
+            ${WHEEL_VALUES.map((v) => `<ui-combobox-item value="${v}" label="${LEVEL_LABEL[v]}">${LEVEL_LABEL[v]}</ui-combobox-item>`).join('')}
+          </ui-combobox-list>
+        </ui-combobox-content>
+      </ui-combobox>`;
+        document.getElementById(id).insertAdjacentHTML(
+          'beforebegin',
+          `<div class="range-inline" id="${id}-inline" role="group" aria-label="Range ${n} levels">
+      <span class="dot" style="background:var(--r${n})"></span>${combo('min', 'From')}<span class="sep">〜</span>${combo('max', 'To')}
+      <button class="range-clear" data-range="${id}" aria-label="Range ${n}: any level" hidden>×</button>
+    </div>`,
+        );
+      }
+      RANGE_IDS.forEach((id, i) => buildRange(id, i + 1));
+      const comboFor = (id, end) =>
+        document.querySelector(`.lv-combo[data-range="${id}"][data-end="${end}"]`);
+
+      const wheelFor = (id, end) =>
+        document.querySelector(`.wheel[data-range="${id}"][data-end="${end}"]`);
+
+      function showRange(id) {
+        const range = readRange(id);
+        const button = document.querySelector(`#${id} .range-btn`);
+        let html = 'Any level';
+        if (range) {
+          const [from, to] = [LEVEL_LABEL[String(range.min)], LEVEL_LABEL[String(range.max)]];
+          html = from === to ? from : rangeText(from, to);
+        }
+        button.querySelector('.range-label .now').innerHTML = html;
+        button.classList.toggle('off', !range);
+        const inline = document.getElementById(`${id}-inline`);
+        inline.classList.toggle('off', !range);
+        inline.querySelector('.range-clear').hidden = !range;
+      }
+
+      // The single place a range end changes: from a wheel, a button or a reset.
+      // From must stay ≤ To: moving one past the other pushes the other along.
+      function setRangeEnd(id, end, value) {
+        const wheel = wheelFor(id, end);
+        if (wheel && wheel.value !== value) wheel.value = value; // the wheel glides to it
+        const combo = comboFor(id, end);
+        if (combo && combo.value !== value) combo.value = value;
+        if (ranges[id][end] === value) return;
+        ranges[id][end] = value;
+        const { min, max } = ranges[id];
+        if (Number(min) > Number(max)) setRangeEnd(id, end === 'min' ? 'max' : 'min', value);
+        showRange(id);
+        saveRanges();
+        scheduleRender();
+      }
+      function resetRanges(ids = RANGE_IDS) {
+        for (const id of ids) for (const [end] of ENDS) setRangeEnd(id, end, fullRange()[end]);
+      }
+
+      // While a range's wheels are open only its button label follows them: the list is
+      // filtered once, when the popover has closed. Other changes (Reset) render at once,
+      // batched so a reset of four ends renders one time.
+      let renderPending = false,
+        renderOnClose = false;
+      const choosingRange = () => RANGE_IDS.some((id) => document.getElementById(id).open);
+      function scheduleRender() {
+        if (choosingRange()) renderOnClose = true;
+        else if (!renderPending) {
+          renderPending = true;
+          queueMicrotask(() => {
+            renderPending = false;
+            render({ keep: true });
+          });
+        }
+      }
+      for (const id of RANGE_IDS) {
+        document.getElementById(id).addEventListener('openchangecomplete', () => {
+          if (renderOnClose && !choosingRange()) {
+            renderOnClose = false;
+            render({ keep: true });
+          }
+        });
+      }
+
+      // A tiny haptic tick as each level passes the centre of a wheel. Android has vibrate();
+      // Safari on iOS 18+ plays one when a switch checkbox toggles, so a hidden one is clicked.
+      // Elsewhere nothing happens.
+      const tick = (() => {
+        if (navigator.vibrate) return () => navigator.vibrate(8);
+        const label = document.createElement('label');
+        label.hidden = true;
+        label.setAttribute('aria-hidden', 'true');
+        label.innerHTML = '<input type="checkbox" switch tabindex="-1">';
+        label.addEventListener('click', (event) => event.stopPropagation());
+        document.body.append(label);
+        return () => label.click();
+      })();
+
+      RANGE_IDS.forEach(showRange);
+      customElements.whenDefined('ui-listbox').then(() => {
+        for (const wheel of document.querySelectorAll('.wheel')) {
+          const { range: id, end } = wheel.dataset;
+          wheel.keepInView = false; // bindScrollPicker does the scrolling
+          wheel.value = ranges[id][end];
+          // Clicks and keys select through the listbox; scrolling and dragging through the picker.
+          wheel.addEventListener('valuechange', (event) => {
+            if (event.detail.value != null) setRangeEnd(id, end, event.detail.value);
+          });
+          bindScrollPicker(wheel, {
+            onSelect: (index) => {
+              tick();
+              setRangeEnd(id, end, WHEEL_VALUES[index]);
+            },
+          });
+        }
+      });
+      customElements.whenDefined('ui-combobox').then(() => {
+        for (const combo of document.querySelectorAll('.lv-combo')) {
+          const { range: id, end } = combo.dataset;
+          combo.value = ranges[id][end];
+          combo.addEventListener('valuechange', (event) => {
+            if (event.detail.value != null) setRangeEnd(id, end, event.detail.value);
+          });
+          // Typing replaces the level shown, and a click opens the list.
+          const input = combo.querySelector('input');
+          input.addEventListener('focus', () => input.select());
+          input.addEventListener('click', () => (combo.open = true));
+          // Enter and Tab both take the level: the exact one typed ("13", though 13+ is listed
+          // above it), or the highlighted one once the arrow keys have moved. Tab then moves on,
+          // so "9 Tab 11+ Tab" sets 9〜11+.
+          const VALUE_OF = Object.fromEntries(WHEEL_VALUES.map((v) => [LEVEL_LABEL[v], v]));
+          let arrowed = false;
+          input.addEventListener('input', () => (arrowed = false));
+          input.addEventListener('keydown', (event) => {
+            if (event.key === 'ArrowDown' || event.key === 'ArrowUp') arrowed = true;
+            if (event.key !== 'Enter' && event.key !== 'Tab') return;
+            const typed = input.value.trim();
+            if (!arrowed && typed === LEVEL_LABEL[combo.value]) return; // nothing new
+            const highlighted = combo.querySelector('ui-combobox-item[data-highlighted]')?.getAttribute('value');
+            const pick = arrowed ? highlighted : (VALUE_OF[typed] ?? highlighted);
+            if (!pick) return;
+            if (event.key === 'Enter') {
+              event.preventDefault();
+              event.stopPropagation();
+            }
+            arrowed = false;
+            combo.value = pick;
+            setRangeEnd(id, end, pick);
+            combo.open = false;
+            input.value = LEVEL_LABEL[pick];
+          });
+        }
+      });
+      document.querySelector('.ranges').addEventListener('click', (event) => {
+        const clear = event.target.closest('.range-clear');
+        if (clear) resetRanges([clear.dataset.range]);
+      });
+
+      // A range left at the full span (1–15) is off.
+      function readRange(id) {
+        let min = Number(ranges[id].min),
+          max = Number(ranges[id].max);
+        if (min > max) [min, max] = [max, min];
+        return min === LOWEST && max === HIGHEST ? null : { min, max };
+      }
+
+      // The difficulties of a chart row that are inside a range.
+      function hits(row, range) {
+        if (!range) return null;
+        return DIFFS.map((d) => d[0]).filter(
+          (d) => row.values[d] !== null && row.values[d] >= range.min && row.values[d] <= range.max,
+        );
+      }
+
+      let ROWS = [];
+      let DATA_DATE = null; // when the daily job last checked the data (data/checked.json)
+      // 2026.12.23 (local time)
+      const ymd = (d) =>
+        [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, '0')).join('.');
+
+      // Load a cover only when its row is within 600px of the screen,
+      // so the page does not download ~1,600 images at once.
+      const coverObserver = new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            if (!entry.isIntersecting) continue;
+            const img = entry.target;
+            img.src = img.dataset.src;
+            img.removeAttribute('data-src');
+            coverObserver.unobserve(img);
+          }
+        },
+        { rootMargin: '600px 0px' },
+      );
+
+      // Bookmarks are saved per chart (title + artist + DX/STD) in localStorage.
+      const BM_KEY = 'maimai-songs:bookmarks';
+      let bookmarks = new Set();
+      try {
+        bookmarks = new Set(JSON.parse(localStorage.getItem(BM_KEY)) || []);
+      } catch {
+        /* bad or no data */
+      }
+      function saveBookmarks() {
+        try {
+          localStorage.setItem(BM_KEY, JSON.stringify([...bookmarks]));
+        } catch {
+          /* storage blocked */
+        }
+        showBookmarkCount();
+      }
+      function showBookmarkCount() {
+        document.getElementById('bmCount').textContent = bookmarks.size;
+        document.getElementById('bmInfo').hidden = bookmarks.size === 0;
+      }
+
+      // The list is virtualized: only the rows on screen (and 800px either side) are in the
+      // page, between two spacers as tall as the rows they stand for. A page holding all
+      // ~1,600 rows (~57,000 elements) was slow to restyle, and opening a range sheet restyles
+      // the whole page (the sheet makes it inert and locks its scrolling), so the sheet
+      // stuttered on phones. Row heights start as an estimate and are measured once drawn;
+      // the row at the top of the screen stays put while they change.
+      const tbody = document.getElementById('rows');
+      const pad = () => {
+        const tr = document.createElement('tr');
+        tr.className = 'pad';
+        tr.setAttribute('aria-hidden', 'true');
+        tr.innerHTML = '<td colspan="9"></td>';
+        return tr;
+      };
+      const topPad = pad(),
+        bottomPad = pad();
+      const OVERSCAN = 800;
+      let matched = [], // { row, h1, h2, marked } for each matching row, in list order
+        offsets = [0], // offsets[i]: top of row i from the list's top; offsets[n]: list height
+        first = 0, // rows [first, last) are drawn
+        last = 0;
+      const heights = new Map(); // row id -> measured height, with the gap below it
+      const estimate = () => (cardView.matches ? 172 : 64);
+
+      function layoutOffsets() {
+        offsets = [0];
+        for (const { row } of matched) offsets.push(offsets.at(-1) + (heights.get(row.id) ?? estimate()));
+      }
+      // Index of the first row ending below y.
+      function rowAt(y) {
+        let lo = 0,
+          hi = matched.length;
+        while (lo < hi) {
+          const mid = (lo + hi) >> 1;
+          if (offsets[mid + 1] <= y) lo = mid + 1;
+          else hi = mid;
+        }
+        return lo;
+      }
+      const listTop = () => topPad.getBoundingClientRect().top + scrollY;
+      // The bottom of the pinned title row and filter bar (and the table header).
+      const pinnedBottom = () =>
+        cardView.matches
+          ? filters.getBoundingClientRect().bottom
+          : document.querySelector('thead th').getBoundingClientRect().bottom; // the cells stick
+
+      function decorate({ row, h1, h2, marked }) {
+        // Rows are built once and reused, so loaded covers stay put (no flashing).
+        const el = (row.el ||= buildRow(row));
+        DIFFS.forEach(([d], i) => {
+          const in1 = !!h1 && h1.includes(d),
+            in2 = !!h2 && h2.includes(d);
+          const pill = el.pills[i].classList;
+          pill.toggle('hit', in1 || in2);
+          pill.toggle('hit1', in1);
+          pill.toggle('hit2', in2);
+        });
+        showBookmark(el.querySelector('.star'), marked);
+        const img = el.querySelector('.cover img[data-src]');
+        if (img) coverObserver.observe(img);
+        return el;
+      }
+
+      function setPads() {
+        topPad.firstChild.style.height = offsets[first] + 'px';
+        bottomPad.firstChild.style.height = offsets[matched.length] - offsets[last] + 'px';
+      }
+
+      // Draw the rows in view. force: the matched rows changed.
+      function update(force = false) {
+        if (!matched.length) return;
+        const top = scrollY - listTop() - OVERSCAN;
+        // At least one row, also when the page is briefly scrolled past a list that got shorter.
+        const a = Math.min(rowAt(Math.max(0, top)), matched.length - 1),
+          b = Math.max(a + 1, Math.min(matched.length, rowAt(top + innerHeight + 2 * OVERSCAN) + 1));
+        if (!force && a === first && b === last) return;
+        first = a;
+        last = b;
+        const els = matched.slice(a, b).map(decorate);
+        setPads();
+        // Change only the rows that came or went. Emptying the list for a moment (as
+        // replaceChildren does) makes Safari on iOS reset the page to the top.
+        if (topPad.parentNode !== tbody) tbody.replaceChildren(topPad, bottomPad);
+        const keepEls = new Set(els);
+        for (const el of [...tbody.children]) if (el !== topPad && el !== bottomPad && !keepEls.has(el)) el.remove();
+        let prev = topPad;
+        for (const el of els) {
+          if (prev.nextSibling !== el) prev.after(el);
+          prev = el;
+        }
+        // Measure the drawn rows. A row above the screen that turns out taller or shorter
+        // would move everything below it, so scroll by the same amount.
+        const edge = pinnedBottom();
+        const anchor = els.find((el) => el.getBoundingClientRect().bottom > edge);
+        const before = anchor?.getBoundingClientRect().top;
+        const gap = parseFloat(getComputedStyle(els[0]).marginBottom) || 0;
+        let changed = false;
+        els.forEach((el, i) => {
+          const h = el.getBoundingClientRect().height + gap,
+            id = matched[a + i].row.id;
+          if (Math.abs((heights.get(id) ?? -1) - h) > 0.5) {
+            heights.set(id, h);
+            changed = true;
+          }
+        });
+        if (changed) {
+          layoutOffsets();
+          setPads();
+          if (anchor) scrollBy(0, anchor.getBoundingClientRect().top - before);
+        }
+      }
+      let updateQueued = false;
+      const queueUpdate = () => {
+        if (updateQueued) return;
+        updateQueued = true;
+        requestAnimationFrame(() => {
+          updateQueued = false;
+          update();
+        });
+      };
+      addEventListener('scroll', queueUpdate, { passive: true });
+      let lastWidth = innerWidth;
+      addEventListener('resize', () => {
+        if (innerWidth === lastWidth) return queueUpdate(); // e.g. the phone's toolbar
+        lastWidth = innerWidth;
+        heights.clear(); // text wraps differently now
+        layoutOffsets();
+        update(true);
+      });
+
+      // Where the list is: the song at the top of the screen and how far down it sits.
+      function topSong() {
+        const edge = pinnedBottom();
+        for (let i = first; i < last; i++) {
+          const el = matched[i].row.el;
+          const r = el?.isConnected && el.getBoundingClientRect();
+          if (r && r.bottom > edge) return { order: matched[i].row.order, y: r.top };
+        }
+        return null;
+      }
+
+      // keep: keep the song at the top of the screen where it is (or the next one still
+      // listed), e.g. when CN is turned on. Otherwise a new search starts at the top.
+      function render({ keep = false } = {}) {
+        const anchor = keep && scrollY > 0 ? topSong() : null;
+        const r1 = readRange('range1'),
+          r2 = readRange('range2');
+        const search = key(document.getElementById('search').value);
+        const romaji = search.length >= 2 ? romajiQuery(search) : '';
+        const cnOnly = document.getElementById('cnOnly').checked;
+        const bmOnly = document.getElementById('bmOnly').checked;
+        const rangeFilter = document.getElementById('rangeFilter').checked;
+        document.querySelector('.ranges').classList.toggle('set', !!(r1 || r2));
+        const shown = [];
+        let inRanges = 0;
+        for (const row of ROWS) {
+          const marked = bookmarks.has(row.id);
+          if (bmOnly && !marked) continue;
+          if (cnOnly && !row.cn) continue;
+          if (search && !row.search.includes(search) && !(romaji && row.romaji.includes(romaji)))
+            continue;
+          let h1 = hits(row, r1),
+            h2 = hits(row, r2);
+          const matches =
+            (!h1 || h1.length > 0) &&
+            (!h2 || h2.length > 0) &&
+            // Both ranges on: they must be met by two different difficulties.
+            !(h1 && h2 && !h1.some((a) => h2.some((b) => a !== b)));
+          // Bookmarks mode, or the ranges switched off, shows charts outside the ranges too,
+          // without dots.
+          if (matches) inRanges++;
+          else {
+            if (!bmOnly && rangeFilter) continue;
+            h1 = h2 = null;
+          }
+          shown.push({ row, h1, h2, marked });
+        }
+        matched = shown;
+        layoutOffsets();
+        if (anchor) {
+          let i = matched.findIndex(({ row }) => row.order >= anchor.order);
+          if (i < 0) i = matched.length - 1;
+          if (i >= 0) scrollTo(0, listTop() + offsets[i] - anchor.y);
+        } else if (!keep) {
+          // Back to the top of the list, if it was scrolled past.
+          const y = listTop() - pinnedBottom() + Math.min(0, filters.getBoundingClientRect().top);
+          if (scrollY > y) scrollTo(0, Math.max(0, y));
+        }
+        if (shown.length) update(true);
+        else
+          tbody.innerHTML = `<tr><td class="empty-state" colspan="9">${
+            bmOnly && !bookmarks.size
+              ? 'No bookmarks yet. Tap ☆ next to a song to bookmark it.'
+              : 'No charts match these filters.'
+          }</td></tr>`;
+        document.getElementById('status').textContent =
+          // Short enough for one line on a phone.
+          (!rangeFilter && (r1 || r2)
+            ? `${shown.length} of ${ROWS.length} · ${inRanges} in range`
+            : `${shown.length} of ${ROWS.length} charts`) +
+          (DATA_DATE ? ` · checked ${ymd(DATA_DATE)}` : '');
+      }
+
+      // Bar-chart icon for the link to the chart's rating table.
+      const RATE_ICON =
+        '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 20V13M12 20V8M19 20V4"/></svg>';
+
+      function buildRow(row) {
+        const levels = DIFFS.map(([d, label]) => {
+          const level = row.levels[d];
+          // Internal level under the pill, when it is known exactly (blank otherwise).
+          const ds = row.ds[d];
+          // An empty slot gets no line, so its "–" stays centred in the row.
+          const inner = level ? `<span class="ds">${ds ? ds.toFixed(1) : '&nbsp;'}</span>` : '';
+          return `<td class="lv" data-label="${label}"><span class="pill ${d}${level ? '' : ' empty'}">${level ? esc(level) : '–'}</span>${inner}</td>`;
+        }).join('');
+        const type = `<span class="tag ${row.type}">${row.type}</span>`;
+        // Most songs are in CN too: only the ones that aren't get a mark.
+        const cnMark = row.cn ? '' : `<span class="cn-no" title="Not in the CN version">✗</span>`;
+        const cnText = row.cn ? '' : `<span class="cn-no">No CN</span>`;
+        // No src yet: coverObserver sets it when the row comes near the screen.
+        const cover = row.image
+          ? `<img decoding="async" width="52" height="52" alt="" data-src="${JACKET_URL}${encodeURIComponent(row.image)}">`
+          : '';
+        const tr = document.createElement('tr');
+        tr.innerHTML =
+          `<td class="song"><div class="song-wrap"><button class="cover" aria-label="Details: ${esc(row.title)}">${cover}</button><div class="song-text">` +
+          `<div class="meta"><span>${esc(row.categoryShort)}</span>${cnText}</div>` +
+          `${row.kana ? `<div class="kana" lang="ja">${esc(row.kana)}</div>` : ''}` +
+          `<div class="title">${jaText(row.title)}${type}</div><div class="artist">${jaText(row.artist)}</div></div></div></td>` +
+          `<td class="cat">${esc(row.category)}</td>${levels}<td class="cn">${cnMark}</td>` +
+          `<td class="bmc"><button class="star" data-id="${esc(row.id)}"></button>` +
+          `<a class="rate" href="rating#${encodeURIComponent(`${row.type}:${row.title}`)}" title="DX rating" aria-label="DX rating for ${esc(row.title)}">${RATE_ICON}</a></td>`;
+        tr.pills = [...tr.querySelectorAll('.pill')];
+        tr.song = row;
+        return tr;
+      }
+
+      function showBookmark(button, marked) {
+        button.classList.toggle('on', marked);
+        button.textContent = marked ? '★' : '☆';
+        button.title = marked ? 'Remove bookmark' : 'Bookmark';
+        button.setAttribute('aria-pressed', marked);
+        button.closest('tr').classList.toggle('bm', marked);
+      }
+
+      function esc(s) {
+        return String(s).replace(
+          /[&<>"]/g,
+          (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c],
+        );
+      }
+
+      // Song details from data/info.json (DXRating), loaded the first time a song is opened.
+      let infoData;
+      const loadInfo = () =>
+        (infoData ??= fetch('data/info.json')
+          .then((res) => (res.ok ? res.json() : null))
+          .then((data) => {
+            if (!data) return null;
+            const byTitle = new Map();
+            for (const song of data.songs) {
+              const k = key(song[0]);
+              if (!byTitle.has(k)) byTitle.set(k, []);
+              byTitle.get(k).push(song);
+            }
+            return { tags: data.tags, byTitle };
+          })
+          .catch(() => null));
+
+      // Two songs share some titles ("Link"), so the artist decides.
+      function infoFor(data, row) {
+        const list = data?.byTitle.get(key(row.title)) || [];
+        const song = list.find((s) => key(s[1]) === key(row.artist)) || (list.length === 1 ? list[0] : null);
+        return song && { bpm: song[2], chart: song[3][row.type] };
+      }
+
+      // Note types as small note shapes, in the order of the counts in data/info.json.
+      const NOTE_SVG = (colour, shape) =>
+        `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="${colour}" stroke-width="2.6" stroke-linejoin="round">${shape}</svg>`;
+      const NOTES = [
+        ['Tap', NOTE_SVG('var(--note-tap)', '<circle cx="12" cy="12" r="7.5"/>')],
+        ['Hold', NOTE_SVG('var(--note-tap)', '<path d="M1.8 12 6 6.8h12l4.2 5.2-4.2 5.2H6z"/>')],
+        [
+          'Slide',
+          NOTE_SVG(
+            'var(--note-slide)',
+            '<path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6l-5.4 2.9 1.2-6-4.5-4.2 6.1-.7z"/>',
+          ),
+        ],
+        [
+          'Touch',
+          NOTE_SVG(
+            'var(--note-slide)',
+            '<path d="M12 8.6 9.4 4h5.2zM12 15.4l2.6 4.6H9.4zM8.6 12 4 14.6V9.4zM15.4 12 20 9.4v5.2z"/><circle cx="12" cy="12" r="1.2" fill="var(--note-touch-dot)" stroke="none"/>',
+          ),
+        ],
+        ['Break', NOTE_SVG('var(--note-break)', '<circle cx="12" cy="12" r="7.5" stroke-width="3.4"/>')],
+      ];
+      const dialog = document.getElementById('songInfo');
+
+      async function openInfo(row) {
+        if (!row) return;
+        const cover = document.getElementById('infoCover');
+        cover.hidden = !row.image;
+        if (row.image) cover.src = JACKET_URL + encodeURIComponent(row.image);
+        document.getElementById('infoTitle').innerHTML =
+          `${jaText(row.title)} <span class="tag ${row.type}">${row.type}</span>`;
+        document.getElementById('infoArtist').innerHTML = jaText(row.artist);
+        const body = document.getElementById('infoBody');
+        const facts = document.getElementById('infoFacts');
+        facts.innerHTML = '';
+        body.innerHTML = '<p class="info-none">Loading…</p>';
+        dialog.api.open();
+        const data = await loadInfo();
+        [facts.innerHTML, body.innerHTML] = infoHtml(row, data);
+        body.scrollTop = 0;
+      }
+
+      function infoHtml(row, data) {
+        const info = infoFor(data, row);
+        const [version, released, servers, charts] = info?.chart || [];
+        const fact = (label, value, cls = '') =>
+          value ? `<div${cls && ` class="${cls}"`}><dt>${label}</dt><dd>${value}</dd></div>` : '';
+        const facts =
+          fact('BPM', info?.bpm && esc(info.bpm)) +
+          fact('Version', version && esc(version)) +
+          fact('Released', released && esc(released.replaceAll('-', '.'))) +
+          fact('Category', esc(row.category)) +
+          fact('Servers', servers?.length && esc(servers.join(' · ')), 'wide');
+        let html = '';
+        DIFFS.forEach(([d, label], i) => {
+          const level = row.levels[d];
+          if (!level) return;
+          const ds = row.ds[d];
+          const [designer, notes, tags] = charts?.[i] || [];
+          let chart =
+            `<div class="chart-head"><span class="pill ${d}" title="${esc(label)}">${esc(level)}</span>` +
+            (ds ? `<span class="const" title="Internal level">${ds.toFixed(1)}</span>` : '') +
+            (designer ? `<span class="designer">${jaText(designer)}</span>` : '') +
+            '</div>';
+          if (notes) {
+            const kinds = row.type === 'STD' ? NOTES.filter(([n]) => n !== 'Touch') : NOTES;
+            const counts = row.type === 'STD' ? notes.filter((_, n) => n !== 3) : notes;
+            const total = counts.reduce((a, b) => a + (b || 0), 0);
+            chart +=
+              `<dl class="notes${row.type === 'STD' ? ' std' : ''}">` +
+              `<div><dt>Total</dt><dd>${total}</dd></div>` +
+              kinds
+                .map(
+                  ([n, svg], k) =>
+                    `<div title="${n}"><dt>${svg}<span class="sr-only">${n}</span></dt><dd>${counts[k] ?? '–'}</dd></div>`,
+                )
+                .join('') +
+              '</dl>';
+          }
+          if (tags?.length)
+            chart +=
+              '<div class="chart-tags">' +
+              tags
+                .map((t) => {
+                  const [name, group, colour, about] = data.tags[t];
+                  const tip = `${group}: ${about.replace(/~~[^~]*~~/g, '').trim()}`;
+                  return `<span style="--tc: ${esc(colour || '#888')}" title="${esc(tip)}">${esc(name)}</span>`;
+                })
+                .join('') +
+              '</div>';
+          html += `<section class="chart" aria-label="${esc(label)}">${chart}</section>`;
+        });
+        if (!info) html += '<p class="info-none">No more details for this song yet.</p>';
+        return [facts, html];
+      }
+
+      async function load() {
+        const get = async (url) => {
+          const res = await fetch(url, { cache: 'no-cache' });
+          if (!res.ok) throw new Error(`${url}: ${res.status} ${res.statusText}`);
+          return res.json();
+        };
+        // Optional: without it the status line just leaves the date out.
+        get('data/checked.json')
+          .then(({ checked }) => {
+            DATA_DATE = new Date(checked);
+            if (ROWS.length) render({ keep: true });
+          })
+          .catch(() => {});
+        let songs, cnList, jp;
+        try {
+          // Relative paths, so the page also works from a GitHub Pages project URL.
+          // The JP internal levels are optional: without them, the CN ones are used.
+          [songs, cnList, jp] = await Promise.all([
+            get('data/sega.json'),
+            get('data/cn.json'),
+            get('data/jp.json').catch(() => null),
+          ]);
+        } catch (error) {
+          document.getElementById('status').textContent =
+            'Could not load the data: ' + error.message;
+          return;
+        }
+        const onCn = new Set(cnList.map((s) => key(s.title) + '\t' + s.type));
+        const internal = internalLevels(jp, cnList);
+        for (const song of songs) {
+          if (song.catcode === UTAGE) continue;
+          const [category, categoryShort] = CATEGORIES[song.catcode] || [
+            song.catcode,
+            song.catcode,
+          ];
+          // SEGA's sort reading, shown only when it adds something (see readingToShow).
+          const kana = song.title_kana || '';
+          const showKana = readingToShow(song.title, kana);
+          for (const [prefix, type, cnType] of CHART_TYPES) {
+            if (!(prefix + 'mas' in song)) continue;
+            const inner = internal(song, prefix, type, cnType);
+            const levels = {},
+              values = {},
+              ds = {};
+            DIFFS.forEach(([d, , suffix], i) => {
+              levels[d] = song[prefix + suffix] || '';
+              values[d] = levelValue(levels[d]);
+              ds[d] = inner[i];
+            });
+            ROWS.push({
+              id: [song.title, song.artist, type].join('\t'),
+              image: song.image_url || '',
+              title: song.title,
+              artist: song.artist,
+              type,
+              levels,
+              values,
+              ds,
+              category,
+              categoryShort,
+              kana: showKana,
+              cn: onCn.has(key(song.title) + '\t' + cnType),
+              search: key(song.title + ' ' + song.artist + ' ' + kana),
+              romaji: romajiKeys(kana, song.artist),
+            });
+          }
+        }
+        const sortValue = (v) => (v === null ? -1 : v);
+        ROWS.sort((a, b) => {
+          for (const d of SORT_ORDER) {
+            const diff = sortValue(b.values[d]) - sortValue(a.values[d]);
+            if (diff) return diff;
+          }
+          return 0;
+        });
+        ROWS.forEach((row, i) => (row.order = i));
+        render();
+      }
+
+      // Keep the table header just below the sticky filter bar.
+      const filters = document.getElementById('filters');
+      new ResizeObserver(() => {
+        document.documentElement.style.setProperty('--filters-h', filters.offsetHeight + 'px');
+      }).observe(filters);
+
+      // The CN filter is remembered per browser, like the ranges and bookmarks.
+      const CN_KEY = 'maimai-songs:cnOnly';
+      const cnOnlyBox = document.getElementById('cnOnly');
+      const saveCnOnly = () => {
+        try {
+          localStorage.setItem(CN_KEY, cnOnlyBox.checked ? '1' : '');
+        } catch {}
+      };
+      try {
+        cnOnlyBox.checked = localStorage.getItem(CN_KEY) === '1';
+      } catch {}
+      // The ranges' on/off switch, remembered too. On unless switched off.
+      const RANGE_FILTER_KEY = 'maimai-songs:rangeFilter';
+      const rangeFilterBox = document.getElementById('rangeFilter');
+      const saveRangeFilter = () => {
+        try {
+          localStorage.setItem(RANGE_FILTER_KEY, rangeFilterBox.checked ? '' : 'off');
+        } catch {}
+      };
+      try {
+        rangeFilterBox.checked = localStorage.getItem(RANGE_FILTER_KEY) !== 'off';
+      } catch {}
+      filters.addEventListener('input', (event) => {
+        if (event.target === cnOnlyBox) saveCnOnly();
+        if (event.target === rangeFilterBox) saveRangeFilter();
+        if (event.target.matches('#cnOnly, #bmOnly, #rangeFilter')) render({ keep: true });
+        if (event.target.id === 'search') render();
+      });
+      document.getElementById('reset').addEventListener('click', () => {
+        resetRanges();
+        document.getElementById('search').value = '';
+        cnOnlyBox.checked = false;
+        saveCnOnly();
+        rangeFilterBox.checked = true;
+        saveRangeFilter();
+        document.getElementById('bmOnly').checked = false;
+        render();
+      });
+
+      // A cover that fails to load is hidden, so only the grey box shows.
+      // (Error events do not bubble, so listen in the capture phase.)
+      document.getElementById('rows').addEventListener(
+        'error',
+        (event) => {
+          if (event.target.matches('.cover img')) event.target.style.visibility = 'hidden';
+        },
+        true,
+      );
+
+      // Star buttons toggle a bookmark. In card view, a double tap anywhere on a card does too.
+      // (Phones do not reliably send "dblclick" for a double tap, so time the taps here.)
+      const cardView = matchMedia('(max-width: 860px)');
+      let lastTap = { row: null, time: 0 };
+      // A tap on the cover or title opens the song's details. In card view it waits for a
+      // possible second tap first, so a double tap still only bookmarks.
+      let infoTimer;
+      document.getElementById('rows').addEventListener('click', (event) => {
+        const button = event.target.closest('.star');
+        if (button) return toggleBookmark(button);
+        if (event.target.closest('.rate')) return;
+        const row = event.target.closest('tr');
+        const star = row && row.querySelector('.star');
+        if (!star) return;
+        const onSong = event.target.closest('td.song');
+        if (!cardView.matches) {
+          if (onSong) openInfo(row.song);
+          return;
+        }
+        const now = Date.now();
+        if (lastTap.row === row && now - lastTap.time < 350) {
+          clearTimeout(infoTimer);
+          lastTap = { row: null, time: 0 };
+          toggleBookmark(star);
+        } else {
+          lastTap = { row, time: now };
+          clearTimeout(infoTimer);
+          // A keyboard press on the cover button has no second tap to wait for.
+          if (event.detail === 0) openInfo(row.song);
+          else if (onSong) infoTimer = setTimeout(() => openInfo(row.song), 350);
+        }
+      });
+
+      function toggleBookmark(button) {
+        const id = button.dataset.id;
+        const marked = !bookmarks.has(id);
+        if (marked) bookmarks.add(id);
+        else bookmarks.delete(id);
+        saveBookmarks();
+        if (document.getElementById('bmOnly').checked) return render({ keep: true }); // the row may need to go
+        // Update just this row, so the page does not jump.
+        showBookmark(button, marked);
+        button.classList.remove('pop');
+        void button.offsetWidth; // restart the animation
+        button.classList.add('pop');
+      }
+
+      document.getElementById('bmClear').addEventListener('click', () => {
+        if (!confirm(`Remove all ${bookmarks.size} bookmarks?`)) return;
+        bookmarks.clear();
+        saveBookmarks();
+        render();
+      });
+
+      // Keep bookmarks in step when they change in another tab.
+      addEventListener('storage', (event) => {
+        if (event.key !== BM_KEY) return;
+        try {
+          bookmarks = new Set(JSON.parse(event.newValue) || []);
+        } catch {
+          bookmarks = new Set();
+        }
+        showBookmarkCount();
+        render({ keep: true });
+      });
+
+      showBookmarkCount();
+      load();
+    </script>
+  </body>
+</html>

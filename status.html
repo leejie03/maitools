@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>maimai DX status</title>
+    <link rel="stylesheet" href="shared.css" />
+    <style>
+      :root {
+        -webkit-tap-highlight-color: transparent;
+      }
+      .wrap {
+        max-width: 760px;
+        margin: 0 auto;
+        padding: 0 1rem 2rem;
+      }
+      h2 {
+        margin: 1.4rem 0 0.5rem;
+        font-size: 0.8rem;
+        font-weight: 700;
+        color: var(--muted);
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+      }
+      .lead {
+        margin: 0.5rem 0 0;
+        font-size: 0.85rem;
+        color: var(--muted);
+      }
+      /* The overall line at the top */
+      .summary {
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+        margin-top: 0.75rem;
+        padding: 0.8rem 1rem;
+        font-weight: 600;
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+      }
+      .rows {
+        display: grid;
+        gap: 0.5rem;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      .row {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        column-gap: 0.6rem;
+        padding: 0.7rem 0.9rem;
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+      }
+      .row .dot {
+        margin-top: 0.42rem;
+      }
+      .top {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 0 0.75rem;
+      }
+      .what {
+        font-weight: 600;
+      }
+      .label {
+        font-size: 0.85rem;
+        color: var(--muted);
+      }
+      .sub,
+      .msg {
+        grid-column: 2;
+        font-size: 0.8rem;
+        line-height: 1.4;
+        color: var(--muted);
+        font-variant-numeric: tabular-nums;
+      }
+      .sub a {
+        color: inherit;
+      }
+      .msg {
+        margin-top: 0.15rem;
+        overflow-wrap: anywhere;
+      }
+      .dot {
+        flex: none;
+        width: 0.6rem;
+        height: 0.6rem;
+        border-radius: 50%;
+        background: var(--muted);
+      }
+      .dot.ok {
+        background: var(--basic);
+      }
+      .dot.warn {
+        background: var(--advanced);
+      }
+      .dot.bad {
+        background: var(--expert);
+      }
+      .dot.info {
+        background: color-mix(in srgb, var(--muted) 60%, transparent);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header>
+        <h1><a href="./" title="Home">maimai <span>DX</span> status</a></h1>
+        <button class="menu" popovertarget="pages" aria-label="Pages"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+        <nav class="navs" id="pages" popover><a class="nav" href="songs">Songs</a><a class="nav" href="areas">Areas</a><a class="nav" href="rating">DX rating</a><a class="nav" href="status" aria-current="page">Status</a></nav>
+      </header>
+      <div class="summary" id="summary"><span class="dot"></span><span>Loading…</span></div>
+
+      <h2>Data sources</h2>
+      <ul class="rows" id="sources"></ul>
+      <p class="lead">
+        Checked once a day. When a source fails, the pages keep its last good data, so they still work, just
+        not up to date.
+      </p>
+
+      <h2>From your browser, now</h2>
+      <ul class="rows" id="live"></ul>
+    </div>
+    <script type="module">
+      import { trackHeaderHeight, JACKET_URL } from './shared.js';
+      import { FILES, state, summary, ago, ymd } from './status.js';
+      trackHeaderHeight();
+
+      const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+      const row = (level, what, label, sub, msg) =>
+        `<li class="row"><span class="dot ${level}"></span><div class="top"><span class="what">${what}</span>` +
+        `<span class="label">${esc(label)}</span></div>${sub ? `<div class="sub">${sub}</div>` : ''}` +
+        `${msg ? `<div class="msg">${esc(msg)}</div>` : ''}</li>`;
+
+      // The daily update's results
+      try {
+        const status = await (await fetch('data/status.json', { cache: 'no-cache' })).json();
+        const s = summary(status);
+        document.getElementById('summary').innerHTML = `<span class="dot ${s.level}"></span><span>${esc(s.text)}</span>`;
+        document.getElementById('sources').innerHTML = FILES.map((m) => {
+          const info = status.files?.[m.file];
+          const st = state(m, info);
+          const sub =
+            `From <a href="${m.url}" target="_blank" rel="noopener">${esc(m.source)}</a> · for ${esc(m.page)}<br>` +
+            (info
+              ? `Last worked ${ago(info.lastOk)} · data last changed ${ymd(info.changed)}`
+              : 'No results yet');
+          const msg = info?.result === 'kept' ? (m.byHand ? "Its site blocks GitHub's servers, so it's refreshed by hand." : info.message) : info?.message;
+          return row(st.level, esc(m.what), st.label, sub, msg);
+        }).join('');
+      } catch (e) {
+        document.getElementById('summary').innerHTML = `<span class="dot bad"></span><span>Status not available</span>`;
+      }
+
+      // Live: can this browser load the site's data and the pictures right now?
+      const live = document.getElementById('live');
+      const checks = [
+        ...FILES.map((m) => ({ what: m.what, kind: 'file', url: `data/${m.file}` })),
+        { what: 'CN dates entered by hand', kind: 'file', url: 'data/manual-dates.json' },
+        { what: 'Area pictures (LXNS)', kind: 'img', url: 'https://assets2.lxns.net/maimai/icon/101.png?imageView2/2/w/40/format/webp' },
+        { what: 'Song covers (SEGA)', kind: 'img', url: `${JACKET_URL}c7cfd8a91e0436ac.png` },
+      ];
+      live.innerHTML = checks.map((c) => row('info', esc(c.what), 'Checking…')).join('');
+      const kb = (n) => (n > 1e6 ? `${(n / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1e3))} KB`);
+      await Promise.all(
+        checks.map(async (c, i) => {
+          const t = performance.now();
+          let ok = false;
+          let detail = '';
+          try {
+            if (c.kind === 'file') {
+              const r = await fetch(c.url, { method: 'HEAD', cache: 'no-cache' });
+              ok = r.ok;
+              const n = +r.headers.get('content-length');
+              detail = ok ? (n ? kb(n) : '') : `HTTP ${r.status}`;
+            } else {
+              await new Promise((res, rej) => {
+                const img = new Image();
+                const timer = setTimeout(() => rej(new Error('timed out')), 10000);
+                img.onload = () => (clearTimeout(timer), res());
+                img.onerror = () => (clearTimeout(timer), rej(new Error('did not load')));
+                img.src = c.url;
+              });
+              ok = true;
+            }
+          } catch (e) {
+            detail = e.message;
+          }
+          const ms = Math.round(performance.now() - t);
+          live.children[i].outerHTML = row(
+            ok ? 'ok' : 'bad',
+            esc(c.what),
+            ok ? 'Loads' : 'Not loading',
+            esc([detail, ok ? `${ms} ms` : ''].filter(Boolean).join(' · ')),
+          );
+        }),
+      );
+    </script>
+  </body>
