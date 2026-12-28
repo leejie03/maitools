@@ -74,9 +74,6 @@
         display: flex;
         align-items: center;
         gap: 0.45rem;
-        /* Extra room on the right as wide as the dot and its gap, so the label's middle (the 〜)
-           is the button's middle */
-        padding-right: calc(0.8rem + 0.7rem + 0.45rem);
         font-variant-numeric: tabular-nums;
       }
       .range-btn .dot {
@@ -88,7 +85,7 @@
       }
       /* The label never changes the button's width: hidden copies of the widest labels share
          its grid cell. Each end has a fixed slot of the same width, so the 〜 stays put in the
-         middle (13 → 13+). */
+         middle of the space after the dot (13 → 13+). */
       .range-btn .range-label {
         flex: 1;
         display: grid;
