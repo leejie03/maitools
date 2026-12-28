@@ -201,13 +201,21 @@
       .area.ended .area-name {
         color: var(--muted);
       }
-      #status:empty {
-        display: none;
+      .search {
+        position: relative;
       }
       #status {
-        margin-top: 0.4rem;
+        position: absolute;
+        top: 50%;
+        right: 0.7rem;
+        translate: 0 -50%;
         color: var(--muted);
-        font-size: 0.9rem;
+        font-size: 0.8rem;
+        font-variant-numeric: tabular-nums;
+        pointer-events: none;
+      }
+      .search:has(#status:not(:empty)) #search {
+        padding-right: 5.5rem;
       }
 
       /* One card per area; its contents are drawn when it is first opened. */
@@ -435,6 +443,7 @@
         <nav class="navs" id="pages" popover><a class="nav" href="./">Songs</a><a class="nav" href="rating.html">DX rating</a></nav>
       </header>
       <div class="filters">
+        <div class="search">
         <input
           id="search"
           type="search"
@@ -442,6 +451,9 @@
           aria-label="Search areas, characters, collectibles or songs"
           autocomplete="off"
         />
+        <!-- How many areas show, while filtering: inside the box, so nothing moves -->
+        <div id="status" aria-live="polite">Loading…</div>
+        </div>
         <div class="toggles">
         <div class="kinds" role="group" aria-label="Show">
           <button type="button" data-kind="" aria-pressed="true">All</button>
@@ -456,7 +468,6 @@
           <button type="button" class="chip cn" data-server="CN" aria-pressed="false">CN</button>
         </div>
         </div>
-        <div id="status">Loading…</div>
       </div>
       <div id="areas"></div>
       <p class="credits">
@@ -611,7 +622,7 @@
           list.append(d);
         }
         document.getElementById('status').textContent =
-          q || kind || servers.size ? `${shown} of ${plural(AREAS.length, 'area')}` : '';
+          q || kind || servers.size ? `${shown} of ${AREAS.length}` : '';
       }
 
       // JP status of event (collab) areas, from data/jp-status.json (the gamerch wiki):
@@ -767,7 +778,10 @@
           if (!res.ok) throw new Error(`${res.status} ${res.statusText}`);
           AREAS = (await res.json()).areas;
         } catch (error) {
-          document.getElementById('status').textContent = 'Could not load the areas: ' + error.message;
+          document.getElementById('status').textContent = '';
+          const p = document.createElement('p');
+          p.textContent = 'Could not load the areas: ' + error.message;
+          document.getElementById('areas').replaceChildren(p);
           return;
         }
         // Both optional: without them, no status, dates or JP-only areas.
