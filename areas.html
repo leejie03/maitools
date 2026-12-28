@@ -63,8 +63,8 @@
         background: var(--accent);
         font-weight: 600;
       }
-      /* The JP status pill at the right of a card */
-      .jp {
+      /* At the right of a card: the servers where it runs now */
+      .live {
         flex: none;
         padding: 0.05rem 0.45rem;
         border-radius: 999px;
@@ -74,9 +74,6 @@
         letter-spacing: 0.02em;
         color: #fff;
         background: #1f8a4c;
-      }
-      .jp.rerun {
-        background: #2f73c9;
       }
       /* Collab areas: two linked rings before the name (also the Collab button's icon) */
       .collab-icon {
@@ -374,6 +371,11 @@
 
       trackHeaderHeight();
       const IMG = 'https://assets2.lxns.net/maimai/';
+      // LXNS's image server shrinks a picture to a small WebP (a frame: 680KB as PNG, ~30KB
+      // here). Plates and frames use the same size as the card backdrops, so the picture an
+      // opened card shows is often loaded already; icons show at 72px.
+      const imgUrl = (kind, id) =>
+        `${IMG}${kind}/${id}.png?imageView2/2/w/${kind === 'icon' ? '160/format/webp/q/80' : '800/format/webp/q/70'}`;
       const esc = (s) =>
         String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
       const ja = jaText; // escapes too
@@ -402,7 +404,7 @@
       function backdrop(a) {
         const [kind, list] = a.frame.length ? ['frame', a.frame] : ['plate', a.plate];
         if (!list.length) return '';
-        const src = `${IMG}${kind}/${list[0][0]}.png?imageView2/2/w/800/format/webp/q/70`;
+        const src = imgUrl(kind, list[0][0]);
         return `<img class="backdrop ${kind}" src="${src}" alt="" loading="lazy" decoding="async" />`;
       }
 
@@ -415,7 +417,7 @@
           );
         const how = (s) => (s ? `<div class="how">${ja(s)}</div>` : '');
         const pic = (kind, id, alt) =>
-          `<img src="${IMG}${kind}/${id}.png" alt="${esc(alt)}" loading="lazy" decoding="async" />`;
+          `<img src="${imgUrl(kind, id)}" alt="${esc(alt)}" loading="lazy" decoding="async" />`;
         let html = whenHtml(a);
         if (a.icon.length)
           html +=
@@ -470,15 +472,19 @@
           shown++;
           const d = document.createElement('details');
           const jp = jpStatus(a);
-          d.className = 'area' + (a.collab ? ' collab' : '') + (jp?.kind === 'ended' ? ' ended' : '');
-          // One pill at most: running or rerun. An ended area is greyed instead. Under the name:
-          // the month each region got it (the full dates are inside).
-          const pill =
-            jp && jp.kind !== 'ended' ? `<span class="jp ${jp.kind}" title="${esc(jp.title)}">${jp.label}</span>` : '';
+          const live = liveIn(a);
+          // Over everywhere we know of: greyed.
+          const ended = jp?.kind === 'ended' && !live.regions.length;
+          d.className = 'area' + (a.collab ? ' collab' : '') + (ended ? ' ended' : '');
+          // One pill: the servers where this time-limited area runs now. Under the name: the
+          // month each region got it (the full dates are inside).
+          const pill = live.regions.length
+            ? `<span class="live" title="${esc(live.title)}">${live.regions.join(' · ')}</span>`
+            : '';
           const meta = firstMonths(a);
           d.innerHTML =
             `<summary>${backdrop(a)}${CHEVRON}<span class="area-name">${a.collab ? COLLAB : ''}${ja(a.name)}` +
-            `${meta ? `<span class="dates" ${jp ? `title="${esc(jp.title)}"` : ''}>${meta}</span>` : ''}</span>` +
+            `${meta ? `<span class="dates" ${jp ? `title="${esc(live.title || jp.title)}"` : ''}>${meta}</span>` : ''}</span>` +
             `${pill}</summary><div class="body"></div>`;
           d.addEventListener('toggle', () => {
             const b = d.querySelector('.body');
@@ -496,7 +502,6 @@
       // running with its end date, a rerun, or over. Matched by name, ignoring spaces (bare).
       let JP = new Map();
       const today = new Date().toISOString().slice(0, 10);
-      const md = (d) => d && `${+d.slice(5, 7)}.${+d.slice(8, 10)}`;
       const ymd = (d) => d.replaceAll('-', '.');
       function jpStatus(a) {
         const s = JP.get(bare(a.name));
@@ -507,15 +512,30 @@
           const what = s.kind === 'rerun' ? 'Rerun' : 'Running';
           return {
             kind: s.kind,
-            label: s.kind === 'rerun' ? 'Rerun' : s.end ? `Until ${md(s.end)}` : what, // a rerun's end date is in the dates line
             title: `${what} in JP${range ? `: ${range}` : ''}`,
           };
         }
         return {
           kind: 'ended',
-          label: 'Ended',
           title: `Over in JP${all ? `: ${all}` : ''}`,
         };
+      }
+      // Where a time-limited area runs today: JP from the gamerch status (running or rerun),
+      // and any region whose dated period (RemyWiki) includes today. A regular area (no end
+      // date) stays in the game, so it gets no pill.
+      function liveIn(a) {
+        const per = periodsOf(a);
+        const jp = jpStatus(a);
+        const out = [];
+        const notes = [];
+        for (const k of ['JP', 'WW', 'CN']) {
+          let now = per[k].find(([from, to]) => to && (!from || from <= today) && today <= to);
+          if (k === 'JP' && jp) now = jp.kind === 'ended' ? null : now || [JP.get(bare(a.name))?.start, JP.get(bare(a.name))?.end];
+          if (!now) continue;
+          out.push(k);
+          notes.push(`${k}${now[1] ? ` until ${ymd(now[1])}` : ''}`);
+        }
+        return { regions: out, title: out.length ? `Running now: ${notes.join(', ')}` : '' };
       }
       async function loadJp() {
         try {
@@ -587,7 +607,7 @@
         };
         // Running first, then reruns, then the rest. (LXNS dates are CN ones, some of them in
         // the future, so they would otherwise sort above areas running in JP now.)
-        const rank = (a) => ({ running: 0, rerun: 1 })[jpStatus(a)?.kind] ?? 2;
+        const rank = (a) => (liveIn(a).regions.length ? 0 : 1);
         AREAS.sort((a, b) => rank(a) - rank(b) || start(b).localeCompare(start(a)));
       }
 
