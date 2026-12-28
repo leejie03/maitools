@@ -776,10 +776,9 @@
       tr.rated td.lv:has(.pill:not(.cand)) .ds {
         opacity: 0.6;
       }
+      /* The ring is drawn inside the pill, so it keeps its size and spacing */
       tr.rated .pill.cand {
-        box-shadow:
-          0 0 0 2px var(--dot-cut),
-          0 0 0 3.5px var(--ring);
+        box-shadow: inset 0 0 0 2px var(--ring);
       }
       td.lv .ds .gain {
         font-weight: 800;
