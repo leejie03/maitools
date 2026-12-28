@@ -195,6 +195,25 @@
       .body > h2:first-child {
         margin-top: 0.2rem;
       }
+      /* When the area ran, per region: at the top of an opened card */
+      .when {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        gap: 0.2rem 0.7rem;
+        margin: 0.2rem 0 0.4rem;
+        font-size: 0.85rem;
+        font-variant-numeric: tabular-nums;
+      }
+      .when dt {
+        font-weight: 700;
+        color: var(--muted);
+      }
+      .when dd {
+        margin: 0;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0 0.9rem;
+      }
       .how {
         color: var(--muted);
         font-size: 0.75rem;
@@ -340,7 +359,11 @@
       <p class="credits">
         Areas and collectibles from <a href="https://maimai.lxns.net/" target="_blank" rel="noopener">LXNS</a>
         (maimai.lxns.net), from the CN version (舞萌DX), so a few may differ from the JP version.
-        Song covers from <a href="https://maimai.sega.jp/" target="_blank" rel="noopener">SEGA</a>.
+        Song covers from <a href="https://maimai.sega.jp/" target="_blank" rel="noopener">SEGA</a>. JP status and
+        dates from the <a href="https://gamerch.com/maimai/533627" target="_blank" rel="noopener">gamerch maimai wiki</a>;
+        JP, WW (international) and CN dates from
+        <a href="https://silentblue.remywiki.com/maimai_DX:Area" target="_blank" rel="noopener">SilentBlue.RemyWiki</a>.
+        Both are community wikis, so dates can be missing or late.
       </p>
     </div>
 
@@ -384,11 +407,14 @@
       // The inside of an area card; drawn on first open, so pictures load only then.
       function body(a) {
         if (a.jpOnly)
-          return '<p class="how">Only in the JP version: LXNS, the source of the collectibles, covers the CN version and has none for this area.</p>';
+          return (
+            whenHtml(a) +
+            '<p class="how">No collectibles listed: LXNS, their source, covers the CN version and doesn\'t have this area.</p>'
+          );
         const how = (s) => (s ? `<div class="how">${ja(s)}</div>` : '');
         const pic = (kind, id, alt) =>
           `<img src="${IMG}${kind}/${id}.png" alt="${esc(alt)}" loading="lazy" decoding="async" />`;
-        let html = '';
+        let html = whenHtml(a);
         if (a.icon.length)
           html +=
             `<h2>Icons</h2><div class="icons">` +
@@ -443,11 +469,11 @@
           const d = document.createElement('details');
           const jp = jpStatus(a);
           d.className = 'area' + (a.collab ? ' collab' : '') + (jp?.kind === 'ended' ? ' ended' : '');
-          // One pill at most: running or rerun. An ended area is greyed instead, and "Collab"
-          // goes in the line under the name with the dates.
+          // One pill at most: running or rerun. An ended area is greyed instead. Under the name:
+          // the month each region got it (the full dates are inside).
           const pill =
             jp && jp.kind !== 'ended' ? `<span class="jp ${jp.kind}" title="${esc(jp.title)}">${jp.label}</span>` : '';
-          const meta = jp?.dates ? `JP: ${jp.dates}` : '';
+          const meta = firstMonths(a);
           d.innerHTML =
             `<summary>${backdrop(a)}${CHEVRON}<span class="area-name">${a.collab ? COLLAB : ''}${ja(a.name)}` +
             `${meta ? `<span class="dates" ${jp ? `title="${esc(jp.title)}"` : ''}>${meta}</span>` : ''}</span>` +
@@ -481,14 +507,12 @@
             kind: s.kind,
             label: s.kind === 'rerun' ? 'Rerun' : s.end ? `Until ${md(s.end)}` : what, // a rerun's end date is in the dates line
             title: `${what} in JP${range ? `: ${range}` : ''}`,
-            dates: range || all, // a rerun with no dates of its own: when it ran before
           };
         }
         return {
           kind: 'ended',
           label: 'Ended',
           title: `Over in JP${all ? `: ${all}` : ''}`,
-          dates: all,
         };
       }
       async function loadJp() {
@@ -508,6 +532,45 @@
         } catch {}
       }
 
+      // When each area ran per region: JP, WW (the international version) and CN, as
+      // [[start, end]] ("" end: a regular area, still there). From data/region-dates.json
+      // (RemyWiki); JP from the gamerch wiki first, where it has the area.
+      let REGIONS = new Map();
+      async function loadRegions() {
+        try {
+          const res = await fetch('data/region-dates.json', { cache: 'no-cache' });
+          if (res.ok) REGIONS = new Map(Object.entries(await res.json()).map(([k, v]) => [bare(k), v]));
+        } catch {}
+      }
+      function periodsOf(a) {
+        const r = REGIONS.get(bare(a.name)) || {};
+        const s = JP.get(bare(a.name));
+        let jp = [...(s?.periods || [])];
+        if (s && (s.start || s.end) && !jp.some((p) => p[0] === s.start)) jp.push([s.start, s.end]);
+        if (!jp.length) jp = r.jp || [];
+        const out = { JP: jp, WW: r.ww || [], CN: r.cn || [] };
+        for (const k in out) out[k] = [...out[k]].sort((x, y) => (x[0] || x[1]).localeCompare(y[0] || y[1]));
+        return out;
+      }
+      // Closed card: "JP 2019.12 · WW 2020.03 · CN 2021.02", the month each region got it.
+      function firstMonths(a) {
+        return Object.entries(periodsOf(a))
+          .filter(([, p]) => p.length)
+          .map(([k, p]) => `${k} ${ymd((p[0][0] || p[0][1]).slice(0, 7))}`)
+          .join(' · ');
+      }
+      // Opened card: every period, per region.
+      function whenHtml(a) {
+        const rows = Object.entries(periodsOf(a)).filter(([, p]) => p.length);
+        if (!rows.length) return '';
+        const one = ([from, to]) => (to ? `${from ? ymd(from) : ''}～${ymd(to)}` : `Since ${ymd(from)}`);
+        return (
+          '<dl class="when">' +
+          rows.map(([k, p]) => `<dt>${k}</dt><dd>${p.map((x) => `<span>${one(x)}</span>`).join('')}</dd>`).join('') +
+          '</dl>'
+        );
+      }
+
       // Collab areas the JP wiki has but LXNS (CN) doesn't: listed by name, status and
       // dates only. Then everything goes newest first, by the JP start date where known.
       function addJpOnly() {
@@ -517,8 +580,8 @@
             AREAS.push({ name: s.name, collab: true, jpOnly: true, date: '', songs: [], icon: [], plate: [], frame: [], title: [] });
         const start = (a) => {
           const s = JP.get(bare(a.name));
-          const dates = [...(s?.periods || []).map((p) => p[0]), s?.start].filter(Boolean).sort();
-          return dates[0] || a.date || '';
+          const jp = periodsOf(a).JP.map((p) => p[0]).filter(Boolean);
+          return jp[0] || a.date || '';
         };
         // Running first, then reruns, then the rest. (LXNS dates are CN ones, some of them in
         // the future, so they would otherwise sort above areas running in JP now.)
@@ -535,7 +598,8 @@
           document.getElementById('status').textContent = 'Could not load the areas: ' + error.message;
           return;
         }
-        await loadJp(); // optional: without it, no status, dates or JP-only areas
+        // Both optional: without them, no status, dates or JP-only areas.
+        await Promise.all([loadJp(), loadRegions()]);
         addJpOnly();
         for (const a of AREAS) {
           const names = [...a.icon, ...a.plate, ...a.frame].map((x) => x[1]).concat(a.title.map((x) => x[0]));

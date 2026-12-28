@@ -64,3 +64,12 @@ if python3 scripts/jp_status.py >"$tmp/jp-status.json"; then
 else
   echo "Kept the old data/jp-status.json."
 fi
+
+# When each area ran in JP, the international version (WW) and CN (RemyWiki).
+# Optional: if the wiki can't be read, the last data/region-dates.json stays.
+if python3 scripts/region_dates.py >"$tmp/region-dates.json"; then
+  mv "$tmp/region-dates.json" data/region-dates.json
+  echo "Updated data/region-dates.json."
+else
+  echo "Kept the old data/region-dates.json."
+fi
