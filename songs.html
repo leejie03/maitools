@@ -740,6 +740,13 @@
         color: var(--muted);
         font-size: 0.9rem;
       }
+      .info-star {
+        align-self: flex-start;
+        width: 32px;
+        height: 32px;
+        font-size: 1.25rem;
+        opacity: 0.7;
+      }
       .info-close {
         flex: none;
         align-self: flex-start;
@@ -762,14 +769,53 @@
         padding: 0.75rem 1rem calc(1rem + env(safe-area-inset-bottom));
       }
       /* BPM, version and so on: stay in view under the title while the charts scroll */
+      /* Each fact on its own tile: an icon and label over the value */
       .facts {
         flex: none;
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr));
-        gap: 0.6rem 0.9rem;
+        grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
+        gap: 0.4rem;
         margin: 0;
-        padding: 0.6rem 1rem 0.7rem;
+        padding: 0.7rem 1rem 0.75rem;
         border-bottom: 1px solid var(--line);
+      }
+      .facts > div {
+        padding: 0.4rem 0.6rem 0.45rem;
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: calc(10px * var(--sq));
+      }
+      .facts dt {
+        display: flex;
+        align-items: center;
+        gap: 0.3rem;
+        margin-bottom: 0.15rem;
+      }
+      .facts dt svg {
+        flex: none;
+        color: var(--accent);
+      }
+      /* The tempo, big */
+      .facts .bpm dd {
+        font-size: 1.15rem;
+        line-height: 1.05;
+      }
+      .facts .bpm dd::after {
+        content: ' bpm';
+        font-size: 0.7rem;
+        font-weight: 600;
+        color: var(--muted);
+      }
+      .srv-chip {
+        display: inline-block;
+        margin: 0.1rem 0.25rem 0 0;
+        padding: 0 0.45rem;
+        font-size: 0.78rem;
+        line-height: 1.5;
+        border-radius: 999px;
+        corner-shape: round;
+        background: color-mix(in srgb, var(--accent) 14%, transparent);
+        color: color-mix(in srgb, var(--accent) 80%, var(--text));
       }
       .facts:empty {
         display: none;
@@ -1165,6 +1211,7 @@
             <ui-dialog-title id="infoTitle"></ui-dialog-title>
             <div class="info-artist" id="infoArtist"></div>
           </div>
+          <button class="star info-star" id="infoStar"></button>
           <ui-dialog-close><button class="info-close" aria-label="Close">×</button></ui-dialog-close>
         </div>
         <dl class="facts" id="infoFacts"></dl>
@@ -1737,7 +1784,7 @@
         button.textContent = marked ? '★' : '☆';
         button.title = marked ? 'Remove bookmark' : 'Bookmark';
         button.setAttribute('aria-pressed', marked);
-        button.closest('tr').classList.toggle('bm', marked);
+        button.closest('tr')?.classList.toggle('bm', marked);
       }
 
       function esc(s) {
@@ -1795,8 +1842,16 @@
       ];
       const dialog = document.getElementById('songInfo');
 
+      // The details' star, for the song shown there
+      let infoRow;
+      const infoStar = document.getElementById('infoStar');
+      const showInfoStar = () => infoRow && showBookmark(infoStar, bookmarks.has(infoRow.id));
+      infoStar.addEventListener('click', () => infoRow && toggleBookmark(infoRow.id, infoStar));
+
       async function openInfo(row) {
         if (!row) return;
+        infoRow = row;
+        showInfoStar();
         const cover = document.getElementById('infoCover');
         cover.hidden = !row.image;
         if (row.image) cover.src = JACKET_URL + encodeURIComponent(row.image);
@@ -1813,17 +1868,30 @@
         body.scrollTop = 0;
       }
 
+      // Small line icons before each fact's label
+      const FACT_ICON = (d) =>
+        `<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+      const FACT_ICONS = {
+        BPM: FACT_ICON('<path d="M3 12h4l2.5-6 5 12 2.5-6h4"/>'),
+        Version: FACT_ICON('<path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/>'),
+        Released: FACT_ICON('<rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>'),
+        Category: FACT_ICON('<path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2.5h7a2 2 0 0 1 2 2v7.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/>'),
+        Servers: FACT_ICON('<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c-3 3.2-3 13.8 0 17M12 3.5c3 3.2 3 13.8 0 17"/>'),
+      };
+
       function infoHtml(row, data) {
         const info = infoFor(data, row);
         const [version, released, servers, charts] = info?.chart || [];
         const fact = (label, value, cls = '') =>
-          value ? `<div${cls && ` class="${cls}"`}><dt>${label}</dt><dd>${value}</dd></div>` : '';
+          value
+            ? `<div${cls && ` class="${cls}"`}><dt>${FACT_ICONS[label]}${label}</dt><dd>${value}</dd></div>`
+            : '';
         const facts =
-          fact('BPM', info?.bpm && esc(info.bpm)) +
+          fact('BPM', info?.bpm && esc(info.bpm), 'bpm') +
           fact('Version', version && esc(version)) +
           fact('Released', released && esc(released.replaceAll('-', '.'))) +
           fact('Category', esc(row.category)) +
-          fact('Servers', servers?.length && esc(servers.join(' · ')), 'wide');
+          fact('Servers', servers?.length && servers.map((v) => `<span class="srv-chip">${esc(v)}</span>`).join(''), 'wide');
         let html = '';
         DIFFS.forEach(([d, label], i) => {
           const level = row.levels[d];
@@ -2001,48 +2069,29 @@
         true,
       );
 
-      // Star buttons toggle a bookmark. In card view, a double tap anywhere on a card does too.
-      // (Phones do not reliably send "dblclick" for a double tap, so time the taps here.)
       const cardView = matchMedia('(max-width: 860px)');
-      let lastTap = { row: null, time: 0 };
-      // A tap on the cover or title opens the song's details. In card view it waits for a
-      // possible second tap first, so a double tap still only bookmarks.
-      let infoTimer;
+      // Star buttons toggle a bookmark; a tap on the cover or title opens the song's details.
       document.getElementById('rows').addEventListener('click', (event) => {
         const button = event.target.closest('.star');
-        if (button) return toggleBookmark(button);
+        if (button) return toggleBookmark(button.dataset.id, button);
         if (event.target.closest('.rate')) return;
         const row = event.target.closest('tr');
-        const star = row && row.querySelector('.star');
-        if (!star) return;
-        const onSong = event.target.closest('td.song');
-        if (!cardView.matches) {
-          if (onSong) openInfo(row.song);
-          return;
-        }
-        const now = Date.now();
-        if (lastTap.row === row && now - lastTap.time < 350) {
-          clearTimeout(infoTimer);
-          lastTap = { row: null, time: 0 };
-          toggleBookmark(star);
-        } else {
-          lastTap = { row, time: now };
-          clearTimeout(infoTimer);
-          // A keyboard press on the cover button has no second tap to wait for.
-          if (event.detail === 0) openInfo(row.song);
-          else if (onSong) infoTimer = setTimeout(() => openInfo(row.song), 350);
-        }
+        if (row?.song && event.target.closest('td.song')) openInfo(row.song);
       });
 
-      function toggleBookmark(button) {
-        const id = button.dataset.id;
+      // From a row's star or the details' star: both show the change.
+      function toggleBookmark(id, button) {
         const marked = !bookmarks.has(id);
         if (marked) bookmarks.add(id);
         else bookmarks.delete(id);
         saveBookmarks();
-        if (document.getElementById('bmOnly').checked) return render({ keep: true }); // the row may need to go
-        // Update just this row, so the page does not jump.
-        showBookmark(button, marked);
+        showInfoStar();
+        if (document.getElementById('bmOnly').checked) render({ keep: true }); // the row may need to go
+        // Else update just this row, so the page does not jump.
+        else {
+          const rowStar = ROWS.find((r) => r.id === id)?.el?.querySelector('.star');
+          if (rowStar) showBookmark(rowStar, marked);
+        }
         button.classList.remove('pop');
         void button.offsetWidth; // restart the animation
         button.classList.add('pop');
@@ -2064,6 +2113,7 @@
           bookmarks = new Set();
         }
         showBookmarkCount();
+        showInfoStar();
         render({ keep: true });
       });
 
