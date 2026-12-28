@@ -766,7 +766,7 @@
         flex: none;
         display: grid;
         grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr));
-        gap: 0.4rem 0.9rem;
+        gap: 0.6rem 0.9rem;
         margin: 0;
         padding: 0.6rem 1rem 0.7rem;
         border-bottom: 1px solid var(--line);
@@ -777,8 +777,10 @@
       .facts .wide {
         grid-column: span 2;
       }
+      /* A value that wraps ("CiRCLE PLUS") keeps its lines closer than the rows are apart */
       .facts dd {
         font-size: 0.92rem;
+        line-height: 1.2;
       }
       .facts dt,
       .notes dt {
