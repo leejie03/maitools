@@ -667,6 +667,7 @@
         }
         document.getElementById('status').textContent =
           q || kind || servers.size ? `${shown} of ${AREAS.length}` : '';
+        writeUrl();
       }
 
       // JP status of event (collab) areas, from data/jp-status.json (the gamerch wiki):
@@ -915,13 +916,27 @@
           .catch(() => {});
       }
 
+      // Shareable: the filters and search go in the address (?kind=collab&now=jp,cn&q=ミク).
+      // A link's filters win over the saved ones, but don't replace them until a click.
+      const URL_IN = new URLSearchParams(location.search);
+      const fromUrl = ['kind', 'now', 'q'].some((k) => URL_IN.has(k));
+      function writeUrl() {
+        const p = new URLSearchParams();
+        if (kind) p.set('kind', kind);
+        if (servers.size) p.set('now', [...servers].map((k) => k.toLowerCase()).join(','));
+        const q = document.getElementById('search').value.trim();
+        if (q) p.set('q', q);
+        const url = location.pathname + (p.size ? '?' + p.toString().replaceAll('%2C', ',') : '') + location.hash;
+        if (url !== location.pathname + location.search + location.hash) history.replaceState(null, '', url);
+      }
+
       // All / SEGA / Collab, remembered per browser like the song list's filters.
       const KIND_KEY = 'maimai-songs:areaKind';
       let kind = '';
       try {
-        kind = localStorage.getItem(KIND_KEY) || '';
-        if (!['sega', 'collab'].includes(kind)) kind = ''; // an unknown saved value: All
+        kind = fromUrl ? URL_IN.get('kind') || '' : localStorage.getItem(KIND_KEY) || '';
       } catch {}
+      if (!['sega', 'collab'].includes(kind)) kind = ''; // an unknown value: All
       const kindButtons = [...document.querySelectorAll('.kinds button[data-kind]')];
       const showKind = () =>
         kindButtons.forEach((b) => b.setAttribute('aria-pressed', b.dataset.kind === kind));
@@ -940,8 +955,14 @@
       const SERVERS_KEY = 'maimai-songs:areaServers';
       let servers = new Set();
       try {
-        servers = new Set(JSON.parse(localStorage.getItem(SERVERS_KEY) || '[]'));
+        servers = new Set(
+          fromUrl
+            ? (URL_IN.get('now') || '').toUpperCase().split(',')
+            : JSON.parse(localStorage.getItem(SERVERS_KEY) || '[]'),
+        );
       } catch {}
+      for (const k of servers) if (!['JP', 'WW', 'CN'].includes(k)) servers.delete(k);
+      if (URL_IN.has('q')) document.getElementById('search').value = URL_IN.get('q');
       for (const b of document.querySelectorAll('.servers button[data-server]')) {
         const k = b.dataset.server;
         b.setAttribute('aria-pressed', servers.has(k));
