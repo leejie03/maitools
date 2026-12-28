@@ -40,9 +40,16 @@
         border-radius: calc(8px * var(--sq));
       }
       /* All / SEGA / Collab: one segmented control */
+      /* All / SEGA / Collab, and Now: JP / WW / CN, side by side (wrapping on phones) */
+      .toggles {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        margin-top: 0.5rem;
+      }
       .kinds {
         display: inline-flex;
-        margin-top: 0.5rem;
+        align-items: center;
         padding: 2px;
         background: var(--card);
         border: 1px solid var(--line);
@@ -57,6 +64,17 @@
         border: 0;
         border-radius: calc(7px * var(--sq));
         cursor: pointer;
+      }
+      .servers .lead {
+        padding: 0 0.3rem 0 0.5rem;
+        font-size: 0.75rem;
+        color: var(--muted);
+      }
+      .servers button {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        padding-inline: 0.55rem;
       }
       .kinds button[aria-pressed='true'] {
         color: #fff;
@@ -86,7 +104,8 @@
         gap: 0.3rem;
       }
       .dates .srv,
-      .when .srv {
+      .when .srv,
+      .servers .srv {
         width: 15px;
         height: 10px;
         border-radius: 2px;
@@ -381,10 +400,19 @@
           aria-label="Search areas, characters, collectibles or songs"
           autocomplete="off"
         />
+        <div class="toggles">
         <div class="kinds" role="group" aria-label="Show">
           <button type="button" data-kind="" aria-pressed="true">All</button>
           <button type="button" data-kind="sega" aria-pressed="false">SEGA</button>
           <button type="button" data-kind="collab" aria-pressed="false"><svg class="collab-icon" viewBox="0 0 20 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="7" cy="8" r="5"/><circle cx="13" cy="8" r="5"/></svg>Collab</button>
+        </div>
+        <!-- Running now in: any of the pressed servers (none pressed: no filter) -->
+        <div class="kinds servers" role="group" aria-label="Running now in">
+          <span class="lead" aria-hidden="true">Now</span>
+          <button type="button" data-server="JP" aria-pressed="false">JP</button>
+          <button type="button" data-server="WW" aria-pressed="false">WW</button>
+          <button type="button" data-server="CN" aria-pressed="false">CN</button>
+        </div>
         </div>
         <div id="status">Loading…</div>
       </div>
@@ -512,6 +540,7 @@
         let shown = 0;
         for (const a of AREAS) {
           if (kind && a.collab !== (kind === 'collab')) continue;
+          if (servers.size && !liveIn(a).regions.some((k) => servers.has(k))) continue;
           const inName = !q || a.search[0].includes(q);
           if (!inName && !a.search[1].includes(q)) continue;
           shown++;
@@ -540,7 +569,7 @@
           list.append(d);
         }
         document.getElementById('status').textContent =
-          q || kind ? `${shown} of ${plural(AREAS.length, 'area')}` : '';
+          q || kind || servers.size ? `${shown} of ${plural(AREAS.length, 'area')}` : '';
       }
 
       // JP status of event (collab) areas, from data/jp-status.json (the gamerch wiki):
@@ -723,8 +752,9 @@
       let kind = '';
       try {
         kind = localStorage.getItem(KIND_KEY) || '';
+        if (!['sega', 'collab'].includes(kind)) kind = ''; // an unknown saved value: All
       } catch {}
-      const kindButtons = [...document.querySelectorAll('.kinds button')];
+      const kindButtons = [...document.querySelectorAll('.kinds button[data-kind]')];
       const showKind = () =>
         kindButtons.forEach((b) => b.setAttribute('aria-pressed', b.dataset.kind === kind));
       showKind();
@@ -737,6 +767,28 @@
           showKind();
           render();
         });
+
+      // Running now in JP / WW / CN: any of the pressed ones, remembered per browser.
+      const SERVERS_KEY = 'maimai-songs:areaServers';
+      let servers = new Set();
+      try {
+        servers = new Set(JSON.parse(localStorage.getItem(SERVERS_KEY) || '[]'));
+      } catch {}
+      for (const b of document.querySelectorAll('.servers button[data-server]')) {
+        const k = b.dataset.server;
+        b.innerHTML = SERVER[k] + k;
+        b.querySelector('svg').setAttribute('aria-hidden', 'true'); // the button says it
+        b.querySelector('svg').removeAttribute('role');
+        b.setAttribute('aria-pressed', servers.has(k));
+        b.addEventListener('click', () => {
+          servers.has(k) ? servers.delete(k) : servers.add(k);
+          b.setAttribute('aria-pressed', servers.has(k));
+          try {
+            localStorage.setItem(SERVERS_KEY, JSON.stringify([...servers]));
+          } catch {}
+          render();
+        });
+      }
 
       let timer;
       document.getElementById('search').addEventListener('input', () => {
