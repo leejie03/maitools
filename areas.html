@@ -65,17 +65,12 @@
         border-radius: calc(7px * var(--sq));
         cursor: pointer;
       }
-      /* Now: JP / WW / CN, chips like the song list's ☆ and CN filters; several can be on at
+      /* JP / WW / CN, chips like the song list's ☆ and CN filters; several can be on at
          once. */
       .servers {
         display: inline-flex;
         align-items: center;
         gap: 0.25rem;
-      }
-      .servers .lead {
-        margin-right: 0.1rem;
-        font-size: 0.75rem;
-        color: var(--muted);
       }
       .chip {
         min-width: 34px;
@@ -516,11 +511,10 @@
           <button type="button" data-kind="sega" aria-pressed="false">SEGA</button>
           <button type="button" data-kind="collab" aria-pressed="false"><svg class="collab-icon" viewBox="0 0 20 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="7" cy="8" r="5"/><circle cx="13" cy="8" r="5"/></svg>Collab</button>
         </div>
-        <!-- Running now in: any of the pressed servers (none pressed: no filter) -->
-        <div class="servers" role="group" aria-label="Running now in">
-          <span class="lead" aria-hidden="true">Now</span>
-          <button type="button" class="chip jp" data-server="JP" aria-pressed="false">JP</button>
-          <button type="button" class="chip ww" data-server="WW" aria-pressed="false">WW</button>
+        <!-- Servers: areas on any of the pressed ones (none pressed: no filter) -->
+        <div class="servers" role="group" aria-label="Servers">
+          <button type="button" class="chip jp" data-server="JP" aria-pressed="false" title="Running in JP now">JP</button>
+          <button type="button" class="chip ww" data-server="WW" aria-pressed="false" title="Running in WW (the international version) now">WW</button>
           <button type="button" class="chip cn" data-server="CN" aria-pressed="false" title="Running in CN now, or coming to CN (planned or estimated)">CN</button>
         </div>
         </div>
