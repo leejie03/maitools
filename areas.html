@@ -155,6 +155,13 @@
         height: 10px;
         border-radius: 2px;
       }
+      /* An estimate (CN, not there yet): faded */
+      .est {
+        opacity: 0.6;
+      }
+      .est .est {
+        opacity: 1;
+      }
       .when dt {
         display: flex;
         align-items: center;
@@ -738,22 +745,65 @@
         for (const k in out) out[k] = [...out[k]].sort((x, y) => (x[0] || x[1]).localeCompare(y[0] || y[1]));
         return out;
       }
-      // Closed card: "JP 2019.12 · WW 2020.03 · CN 2021.02", the month each region got it.
+      // Closed card: per region, the month its latest period started, then a CN estimate.
       function firstMonths(a) {
-        return Object.entries(periodsOf(a))
-          .filter(([, p]) => p.length)
-          .map(([k, p]) => `<span>${SERVER[k]}${ymd((p[0][0] || p[0][1]).slice(0, 7))}</span>`)
-          .join('');
+        const cn = expectedCn(a);
+        return (
+          Object.entries(periodsOf(a))
+            .filter(([, p]) => p.length)
+            // The latest period's start (a rerun shows when it came back)
+            .map(([k, p]) => `<span>${SERVER[k]}${ymd((p.at(-1)[0] || p.at(-1)[1]).slice(0, 7))}</span>`)
+            .join('') + (cn ? estHtml(cn, false) : '')
+        );
       }
+
+      // When an area should reach CN, if it hasn't yet: { date, planned }. First LXNS's date
+      // (from the CN game data: it matches the real CN start for areas already there, and lists
+      // future ones ahead). Else, for areas LXNS lacks, a rule: since 2023, CN has got areas
+      // about 450 days (~15 months, ±5 weeks) after JP, in JP's order; only from a JP start in
+      // 2023 or later, and dropped once 2 months overdue (skipped, or just not recorded).
+      // Never counted as a real date: no effect on filters, order or "running".
+      const CN_LAG_DAYS = 450;
+      let HORIZON;
+      const cnHorizon = () =>
+        (HORIZON ??= AREAS.filter((a) => !a.jpOnly && a.date)
+          .map((a) => periodsOf(a).JP.map((p) => p[0]).filter(Boolean)[0] || '')
+          .reduce((m, d) => (d > m ? d : m), ''));
+      function expectedCn(a) {
+        const per = periodsOf(a);
+        if (per.CN.length || REGIONS.get(bare(a.name))?.live?.includes('cn')) return null;
+        if (!a.jpOnly && a.date) return a.date > today ? { date: a.date, planned: true } : null; // past: in CN already
+        const jp = per.JP.map((p) => p[0]).filter(Boolean)[0];
+        if (!jp || jp < '2023') return null;
+        // Not later than the newest JP area that LXNS's CN data has: CN has planned past it, so
+        // this one is probably not coming (a collab not licensed for CN, say).
+        if (jp <= cnHorizon()) return null;
+        const d = new Date(jp);
+        d.setDate(d.getDate() + CN_LAG_DAYS);
+        const due = d.toISOString().slice(0, 10);
+        const late = new Date(today);
+        late.setMonth(late.getMonth() - 2);
+        if (due < late.toISOString().slice(0, 10)) return null;
+        return { date: due < today ? today : due, planned: false };
+      }
+      // "~2027.02" (the full date inside a card), faded; the title says where it comes from.
+      const estHtml = (e, full) =>
+        `<span class="est" title="${
+          e.planned
+            ? `Planned in CN for ${ymd(e.date)} (in LXNS's CN data, not out yet)`
+            : `Expected in CN around ${ymd(e.date.slice(0, 7))}: an estimate, from the usual ~15 months after JP`
+        }">${SERVER.CN}~${ymd(full && e.planned ? e.date : e.date.slice(0, 7))}</span>`;
       // Opened card: every period, per region.
       function whenHtml(a) {
         const rows = Object.entries(periodsOf(a)).filter(([, p]) => p.length);
-        if (!rows.length) return '';
+        const cn = expectedCn(a);
+        if (!rows.length && !cn) return '';
         const one = ([from, to]) =>
           to ? `${from ? ymd(from) : ''}～${ymd(to)}` : a.collab ? `${ymd(from)}～` : `Since ${ymd(from)}`;
         return (
           '<dl class="when">' +
           rows.map(([k, p]) => `<dt>${SERVER[k]}</dt><dd>${p.map((x) => `<span>${one(x)}</span>`).join('')}</dd>`).join('') +
+          (cn ? `<dt class="est">${SERVER.CN}</dt><dd class="est">${estHtml(cn, true).replace(SERVER.CN, '')}</dd>` : '') +
           '</dl>'
         );
       }
