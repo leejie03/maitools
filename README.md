@@ -3,7 +3,7 @@
 maimai DX tools: a searchable list of every chart and its levels, a DX rating calculator, and the areas (ちほー) with their collectibles.
 https://leejie03.github.io/maitools/
 
-The home page (`index.html`) links to the pages: Songs (`songs.html`), Areas (`areas.html`), DX rating (`rating.html`) and Status (`status.html`). Every page's title links home, and its menu lists all four pages, the current one in plain text. Addresses go without `.html` (`/maitools/songs`).
+The home page (`index.html`) links to the pages: Songs (`songs.html`), Areas (`areas.html`), DX rating (`rating.html`) and Status (`status.html`). Every page's title links home, and its menu lists all four pages, the current one in plain text. The links name the `.html` files, so the site also works on a local server; on GitHub Pages the address bar drops `.html` (`/maitools/songs`).
 
 The song list (`songs.html`):
 

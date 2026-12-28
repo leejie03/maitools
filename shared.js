@@ -267,7 +267,7 @@ export function trackHeaderHeight() {
   ).observe(header);
 }
 
-// Clean addresses: GitHub Pages serves /areas for areas.html, so drop a typed or old ".html"
-// (and "index.html") from the address bar. Only there: a local server needs the extension.
+// Clean addresses: links say "areas.html" so they also work on a local server, and GitHub Pages
+// serves /areas for areas.html, so there drop the ".html" (and "index.html") from the address bar.
 if (location.hostname.endsWith('github.io') && /\.html$/.test(location.pathname))
   history.replaceState(null, '', location.pathname.replace(/(index)?\.html$/, '') + location.search + location.hash);
