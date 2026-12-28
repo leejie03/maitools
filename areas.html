@@ -63,17 +63,26 @@
         background: var(--accent);
         font-weight: 600;
       }
-      /* At the right of a card: the servers where it runs now */
+      /* At the right of a card: the servers where it runs now, as flags (a globe for WW) */
       .live {
         flex: none;
-        padding: 0.05rem 0.45rem;
-        border-radius: 999px;
+        display: flex;
+        align-items: center;
+        gap: 0.35rem;
+      }
+      .live .flag {
+        display: block;
+        width: 24px;
+        height: 16px;
+        border-radius: 3px;
         corner-shape: round;
-        font-size: 0.7rem;
-        font-weight: 700;
-        letter-spacing: 0.02em;
-        color: #fff;
-        background: #1f8a4c;
+        box-shadow: 0 0 0 1px rgb(0 0 0 / 0.25);
+      }
+      .live .globe {
+        display: block;
+        width: 18px;
+        height: 18px;
+        color: var(--text);
       }
       /* Collab areas: two linked rings before the name (also the Collab button's icon) */
       .collab-icon {
@@ -396,6 +405,12 @@
 
       const COLLAB =
         '<svg class="collab-icon" viewBox="0 0 20 16" fill="none" stroke="currentColor" stroke-width="2" role="img" aria-label="Collab"><circle cx="7" cy="8" r="5"/><circle cx="13" cy="8" r="5"/></svg>';
+      // The servers as simplified flags, and a globe for WW (the international version)
+      const SERVER = {
+        JP: '<svg class="flag" viewBox="0 0 30 20" role="img" aria-label="JP"><rect width="30" height="20" fill="#fff"/><circle cx="15" cy="10" r="6" fill="#bc002d"/></svg>',
+        WW: '<svg class="globe" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" role="img" aria-label="WW"><circle cx="10" cy="10" r="8"/><ellipse cx="10" cy="10" rx="3.4" ry="8"/><path d="M2 10h16M3.5 5.5h13M3.5 14.5h13"/></svg>',
+        CN: '<svg class="flag" viewBox="0 0 30 20" role="img" aria-label="CN"><rect width="30" height="20" fill="#de2910"/><g fill="#ffde00"><path d="M6.0 2.4 6.8 4.9 9.4 4.9 7.3 6.4 8.1 8.9 6.0 7.4 3.9 8.9 4.7 6.4 2.6 4.9 5.2 4.9Z"/><path d="M11.0 3.0 11.5 2.4 11.1 1.6 11.9 2.0 12.5 1.3 12.4 2.2 13.2 2.5 12.3 2.7 12.3 3.6 11.8 2.8Z"/><path d="M12.8 4.8 13.6 4.4 13.4 3.5 14.1 4.1 14.8 3.7 14.5 4.5 15.1 5.1 14.2 5.0 13.8 5.8 13.7 4.9Z"/><path d="M12.8 7.4 13.7 7.3 13.9 6.4 14.2 7.2 15.1 7.1 14.4 7.7 14.8 8.5 14.1 8.1 13.4 8.6 13.6 7.8Z"/><path d="M11.0 9.0 11.8 9.2 12.3 8.4 12.3 9.3 13.2 9.5 12.4 9.8 12.5 10.7 11.9 10.0 11.1 10.4 11.5 9.6Z"/></g></svg>',
+      };
       const CHEVRON =
         '<svg class="chevron" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5"/></svg>';
 
@@ -479,7 +494,7 @@
           // One pill: the servers where this time-limited area runs now. Under the name: the
           // month each region got it (the full dates are inside).
           const pill = live.regions.length
-            ? `<span class="live" title="${esc(live.title)}">${live.regions.join(' · ')}</span>`
+            ? `<span class="live" title="${esc(live.title)}">${live.regions.map((k) => SERVER[k]).join('')}</span>`
             : '';
           const meta = firstMonths(a);
           d.innerHTML =
