@@ -1067,7 +1067,7 @@
       <header>
         <h1>maimai <span>DX</span> songs</h1>
         <button class="menu" popovertarget="pages" aria-label="Pages"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
-        <nav class="navs" id="pages" popover><a class="nav" href="areas.html">Areas</a><a class="nav" href="rating.html">DX rating</a></nav>
+        <nav class="navs" id="pages" popover><a class="nav" href="areas">Areas</a><a class="nav" href="rating">DX rating</a></nav>
       </header>
       <div class="head-info">
         <div id="status">Loading…</div>
@@ -1708,7 +1708,7 @@
           `<div class="title">${jaText(row.title)}${type}</div><div class="artist">${jaText(row.artist)}</div></div></div></td>` +
           `<td class="cat">${esc(row.category)}</td>${levels}<td class="cn">${cnMark}</td>` +
           `<td class="bmc"><button class="star" data-id="${esc(row.id)}"></button>` +
-          `<a class="rate" href="rating.html#${encodeURIComponent(`${row.type}:${row.title}`)}" title="DX rating" aria-label="DX rating for ${esc(row.title)}">${RATE_ICON}</a></td>`;
+          `<a class="rate" href="rating#${encodeURIComponent(`${row.type}:${row.title}`)}" title="DX rating" aria-label="DX rating for ${esc(row.title)}">${RATE_ICON}</a></td>`;
         tr.pills = [...tr.querySelectorAll('.pill')];
         tr.song = row;
         return tr;

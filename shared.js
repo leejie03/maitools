@@ -1,4 +1,4 @@
-// Shared by index.html and rating.html: chart data shapes and the search helpers.
+// Shared by the three pages: chart data shapes and the search helpers.
 
 // Column order in the table: id, short label, level suffix in SEGA's file.
 export const DIFFS = [
@@ -266,3 +266,8 @@ export function trackHeaderHeight() {
     document.documentElement.style.setProperty('--head-h', header.offsetHeight + 'px'),
   ).observe(header);
 }
+
+// Clean addresses: GitHub Pages serves /areas for areas.html, so drop a typed or old ".html"
+// (and "index.html") from the address bar. Only there: a local server needs the extension.
+if (location.hostname.endsWith('github.io') && /\.html$/.test(location.pathname))
+  history.replaceState(null, '', location.pathname.replace(/(index)?\.html$/, '') + location.search + location.hash);
