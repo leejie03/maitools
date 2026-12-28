@@ -762,22 +762,18 @@
       .title .tag {
         margin-left: 0.3rem;
       }
-      /* Rating mode: the charts that would get in are ringed, pink for B15 and blue for B35,
-         with what they add over the floor; the song's other charts fade. */
+      /* Rating mode: the charts that would get in are lit like range matches (full colour,
+         white text) and ringed inside, pink for B15 and blue for B35, with what they add over
+         the floor. */
       tr.in-b15 {
         --ring: var(--accent);
       }
       tr.in-b35 {
         --ring: var(--r1);
       }
-      tr.rated .pill:not(.cand, .empty) {
-        opacity: 0.4;
-      }
-      tr.rated td.lv:has(.pill:not(.cand)) .ds {
-        opacity: 0.6;
-      }
-      /* The ring is drawn inside the pill, so it keeps its size and spacing */
       tr.rated .pill.cand {
+        color: #fff;
+        background: var(--c);
         box-shadow: inset 0 0 0 2px var(--ring);
       }
       td.lv .ds .gain {
