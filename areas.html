@@ -326,6 +326,13 @@
         text-transform: uppercase;
         letter-spacing: 0.04em;
       }
+      /* Group headers in the CN order */
+      .group-head {
+        margin: 1rem 0.2rem 0.45rem;
+      }
+      .group-head:first-child {
+        margin-top: 0.2rem;
+      }
       .body > h2:first-child {
         margin-top: 0.2rem;
       }
@@ -628,17 +635,23 @@
         return html;
       }
 
-      // With CN pressed: running in CN first (newest CN start first), then those coming to CN
-      // (soonest first), then the rest in the usual order.
+      // With CN pressed, in groups under small headers: running in CN (newest CN start
+      // first), then planned and then estimated for CN (soonest first), then the rest (only
+      // with JP or WW pressed too) in the usual order.
+      const CN_GROUPS = ['Running in CN', 'Planned for CN', 'Estimated for CN', 'Running elsewhere'];
+      function cnGroup(a) {
+        if (liveIn(a).regions.includes('CN')) return 0;
+        const e = expectedCn(a);
+        return e ? (e.planned ? 1 : 2) : 3;
+      }
       function cnOrder() {
         const cnStart = (a) => periodsOf(a).CN.at(-1)?.[0] || '';
-        const group = (a) => (liveIn(a).regions.includes('CN') ? 0 : expectedCn(a) ? 1 : 2);
-        return AREAS.map((a, i) => ({ a, i, g: group(a) }))
+        return AREAS.map((a, i) => ({ a, i, g: cnGroup(a) }))
           .sort(
             (x, y) =>
               x.g - y.g ||
               (x.g === 0 ? cnStart(y.a).localeCompare(cnStart(x.a)) : 0) ||
-              (x.g === 1 ? expectedCn(x.a).date.localeCompare(expectedCn(y.a).date) : 0) ||
+              (x.g === 1 || x.g === 2 ? expectedCn(x.a).date.localeCompare(expectedCn(y.a).date) : 0) ||
               x.i - y.i,
           )
           .map((x) => x.a);
@@ -649,7 +662,10 @@
         const list = document.getElementById('areas');
         list.replaceChildren();
         let shown = 0;
-        for (const a of servers.has('CN') ? cnOrder() : AREAS) {
+        const byCn = servers.has('CN');
+        let head = null; // the current group's header (CN order), and its count
+        let group = -1;
+        for (const a of byCn ? cnOrder() : AREAS) {
           if (kind && a.collab !== (kind === 'collab')) continue;
           // CN also takes the areas coming to CN (a planned or estimated date)
           if (servers.size && !liveIn(a).regions.some((k) => servers.has(k)) && !(servers.has('CN') && expectedCn(a)))
@@ -657,6 +673,17 @@
           const inName = !q || a.search[0].includes(q);
           if (!inName && !a.search[1].includes(q)) continue;
           shown++;
+          if (byCn && cnGroup(a) !== group) {
+            group = cnGroup(a);
+            head = document.createElement('h2');
+            head.className = 'group-head';
+            head.dataset.n = 0;
+            list.append(head);
+          }
+          if (head) {
+            head.dataset.n++;
+            head.textContent = `${CN_GROUPS[group]} · ${head.dataset.n}`;
+          }
           const d = document.createElement('details');
           const jp = jpStatus(a);
           const live = liveIn(a);
