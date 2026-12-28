@@ -162,6 +162,17 @@
       .est .est {
         opacity: 1;
       }
+      /* A planned CN date is a real one (from the CN data): full strength, with a clock after
+         it. Only an estimate is faded. */
+      .est.planned {
+        opacity: 1;
+      }
+      .planned-icon {
+        width: 0.95em;
+        height: 0.95em;
+        margin-left: 0.25em;
+        vertical-align: -0.12em;
+      }
       .when dt {
         display: flex;
         align-items: center;
@@ -181,7 +192,6 @@
           color: #fff;
         }
       }
-      /* An ended area: a greyed backdrop and name */
       /* An inactive area (over everywhere we know of): sunk into the page, faded and grey */
       .area.ended {
         background: color-mix(in srgb, var(--card) 45%, var(--bg));
@@ -196,6 +206,14 @@
       }
       .area.ended summary svg {
         filter: grayscale(1);
+      }
+      /* The CN flag at the right, not there yet: faded; fainter when only estimated */
+      .live.soon .srv {
+        opacity: 0.6;
+        box-shadow: none;
+      }
+      .live.soon.guess .srv {
+        opacity: 0.3;
       }
       /* When the area ran: under its name */
       .dates {
@@ -617,12 +635,17 @@
           const live = liveIn(a);
           // Over everywhere we know of: greyed.
           const ended = inactive(a);
-          d.className = 'area' + (a.collab ? ' collab' : '') + (ended ? ' ended' : '');
+          // Over in JP but planned or expected in CN: not greyed out (it is coming back)
+          const coming = ended && expectedCn(a);
+          d.className = 'area' + (a.collab ? ' collab' : '') + (ended && !coming ? ' ended' : '');
           // One pill: the servers where this time-limited area runs now. Under the name: the
           // month each region got it (the full dates are inside).
+          const soon = !live.regions.length && expectedCn(a);
           const pill = live.regions.length
             ? `<span class="live" title="${esc(live.title)}">${live.regions.map((k) => SERVER[k]).join('')}</span>`
-            : '';
+            : soon
+              ? soonHtml(soon)
+              : '';
           const meta = firstMonths(a);
           d.innerHTML =
             `<summary>${backdrop(a)}${CHEVRON}<span class="area-name">${a.collab ? COLLAB : ''}${ja(a.name)}` +
@@ -753,7 +776,7 @@
             .filter(([, p]) => p.length)
             // The latest period's start (a rerun shows when it came back)
             .map(([k, p]) => `<span>${SERVER[k]}${ymd((p.at(-1)[0] || p.at(-1)[1]).slice(0, 7))}</span>`)
-            .join('') + (cn ? estHtml(cn, false) : '')
+            .join('') + (cn ? estHtml(cn) : '')
         );
       }
 
@@ -787,12 +810,30 @@
         return { date: due < today ? today : due, planned: false };
       }
       // "~2027.02" (the full date inside a card), faded; the title says where it comes from.
-      const estHtml = (e, full) =>
-        `<span class="est" title="${
-          e.planned
-            ? `Planned in CN for ${ymd(e.date)} (in LXNS's CN data, not out yet)`
-            : `Expected in CN around ${ymd(e.date.slice(0, 7))}: an estimate, from the usual ~15 months after JP`
-        }">${SERVER.CN}~${ymd(full && e.planned ? e.date : e.date.slice(0, 7))}</span>`;
+      // How far off: "in about 5 weeks", "in about 7 months".
+      function fromNow(date) {
+        const days = Math.round((new Date(date) - new Date(today)) / 864e5);
+        if (days <= 10) return 'any day now';
+        if (days < 60) return `in about ${Math.round(days / 7)} weeks`;
+        const months = Math.round(days / 30.4);
+        return months < 18 ? `in about ${months} months` : `in about ${Math.round(months / 12)} years`;
+      }
+      const estTitle = (e) =>
+        e.planned
+          ? `Planned for CN on ${ymd(e.date)}, ${fromNow(e.date)} (in LXNS's CN data, not out yet)`
+          : `Might come to CN around ${ymd(e.date.slice(0, 7))}, ${fromNow(e.date)}: an estimate, from the usual ~15 months after JP`;
+      // Closed card: a planned day as it is ("2027.03.05"); an estimate as a month with "~"
+      // ("~2028.01"), fainter.
+      const estKind = (e) => (e.planned ? 'planned' : 'guess');
+      const estHtml = (e) =>
+        `<span class="est ${estKind(e)}" title="${estTitle(e)}">${SERVER.CN}${
+          e.planned ? ymd(e.date) + CLOCK : '~' + ymd(e.date.slice(0, 7))
+        }</span>`;
+      // After a planned date: a small clock (scheduled, not out yet)
+      const CLOCK =
+        '<svg class="planned-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-label="planned"><circle cx="8" cy="8" r="6.2"/><path d="M8 4.6V8l2.3 1.5"/></svg>';
+      // At the right of a card: the CN flag, faded (not there yet); fainter when only estimated.
+      const soonHtml = (e) => `<span class="live soon ${estKind(e)}" title="${estTitle(e)}">${SERVER.CN}</span>`;
       // Opened card: every period, per region.
       function whenHtml(a) {
         const rows = Object.entries(periodsOf(a)).filter(([, p]) => p.length);
@@ -803,7 +844,13 @@
         return (
           '<dl class="when">' +
           rows.map(([k, p]) => `<dt>${SERVER[k]}</dt><dd>${p.map((x) => `<span>${one(x)}</span>`).join('')}</dd>`).join('') +
-          (cn ? `<dt class="est">${SERVER.CN}</dt><dd class="est">${estHtml(cn, true).replace(SERVER.CN, '')}</dd>` : '') +
+          (cn
+            ? `<dt class="${cn.planned ? '' : 'est'}">${SERVER.CN}</dt><dd class="${cn.planned ? '' : 'est'}"><span>${
+                cn.planned
+                  ? `Planned for ${ymd(cn.date)}${CLOCK} · ${fromNow(cn.date)}`
+                  : `Maybe around ${ymd(cn.date.slice(0, 7))} · ${fromNow(cn.date)} (estimate: ~15 months after JP)`
+              }</span></dd>`
+            : '') +
           '</dl>'
         );
       }
@@ -824,9 +871,10 @@
           return jp[0] || a.date || '';
         };
         // Running now first, then the other active areas (regular ones stay in the game), then
-        // the inactive ones; each newest first. (LXNS dates are CN ones, some in the future, so
-        // they would otherwise sort above areas running in JP now.)
-        const rank = (a) => (liveIn(a).regions.length ? 0 : inactive(a) ? 2 : 1);
+        // those over but coming to CN, then the inactive ones; each newest first. (LXNS dates
+        // are CN ones, some in the future, so they would otherwise sort above areas running in
+        // JP now.)
+        const rank = (a) => (liveIn(a).regions.length ? 0 : !inactive(a) ? 1 : expectedCn(a) ? 2 : 3);
         AREAS.sort((a, b) => rank(a) - rank(b) || start(b).localeCompare(start(a)));
       }
 
