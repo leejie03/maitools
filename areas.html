@@ -63,8 +63,16 @@
         background: var(--accent);
         font-weight: 600;
       }
-      /* Marks a collab area beside its name */
-      .collab {
+      /* Pills at the right of a card: JP status, then Collab */
+      .pills {
+        flex: none;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 0.25rem;
+      }
+      .collab,
+      .jp {
         flex: none;
         padding: 0.05rem 0.45rem;
         border-radius: 999px;
@@ -74,6 +82,33 @@
         letter-spacing: 0.02em;
         color: #fff;
         background: color-mix(in srgb, var(--accent) 75%, #000);
+      }
+      .jp {
+        background: #1f8a4c;
+      }
+      .jp.rerun {
+        background: #2f73c9;
+      }
+      .jp.ended {
+        color: var(--muted);
+        background: var(--line);
+      }
+      /* An ended area: a greyed backdrop and name */
+      .area.ended .backdrop {
+        filter: grayscale(1);
+        opacity: 0.18;
+      }
+      /* When the area ran: under its name */
+      .dates {
+        display: block;
+        margin-top: 0.1rem;
+        font-size: 0.75rem;
+        font-weight: 400;
+        color: var(--muted);
+        font-variant-numeric: tabular-nums;
+      }
+      .area.ended .area-name {
+        color: var(--muted);
       }
       #status:empty {
         display: none;
@@ -345,6 +380,8 @@
 
       // The inside of an area card; drawn on first open, so pictures load only then.
       function body(a) {
+        if (a.jpOnly)
+          return '<p class="how">Only in the JP version: LXNS, the source of the collectibles, covers the CN version and has none for this area.</p>';
         const how = (s) => (s ? `<div class="how">${ja(s)}</div>` : '');
         const pic = (kind, id, alt) =>
           `<img src="${IMG}${kind}/${id}.png" alt="${esc(alt)}" loading="lazy" decoding="async" />`;
@@ -401,8 +438,15 @@
           if (!inName && !a.search[1].includes(q)) continue;
           shown++;
           const d = document.createElement('details');
-          d.className = 'area';
-          d.innerHTML = `<summary>${backdrop(a)}${CHEVRON}<span class="area-name">${ja(a.name)}</span>${a.collab ? '<span class="collab">Collab</span>' : ''}</summary><div class="body"></div>`;
+          const jp = jpStatus(a);
+          d.className = 'area' + (jp?.kind === 'ended' ? ' ended' : '');
+          const pills =
+            (jp ? `<span class="jp ${jp.kind}" title="${esc(jp.title)}">${jp.label}</span>` : '') +
+            (a.collab ? '<span class="collab">Collab</span>' : '');
+          d.innerHTML =
+            `<summary>${backdrop(a)}${CHEVRON}<span class="area-name">${ja(a.name)}` +
+            `${jp?.dates ? `<span class="dates">JP: ${jp.dates}</span>` : ''}</span>` +
+            `${pills ? `<span class="pills">${pills}</span>` : ''}</summary><div class="body"></div>`;
           d.addEventListener('toggle', () => {
             const b = d.querySelector('.body');
             if (d.open && !b.childElementCount) b.innerHTML = body(a);
@@ -415,6 +459,68 @@
           q || kind ? `${shown} of ${plural(AREAS.length, 'area')}` : '';
       }
 
+      // JP status of event (collab) areas, from data/jp-status.json (the gamerch wiki):
+      // running with its end date, a rerun, or over. Matched by name, ignoring spaces (bare).
+      let JP = new Map();
+      const today = new Date().toISOString().slice(0, 10);
+      const md = (d) => d && `${+d.slice(5, 7)}.${+d.slice(8, 10)}`;
+      const ymd = (d) => d.replaceAll('-', '.');
+      function jpStatus(a) {
+        const s = JP.get(bare(a.name));
+        if (!s) return null;
+        const range = s.end ? `${s.start ? ymd(s.start) : ''}～${ymd(s.end)}` : '';
+        const all = s.periods?.length ? s.periods.map(([a, b]) => `${ymd(a)}～${ymd(b)}`).join(', ') : range;
+        if (s.kind !== 'ended' && !(s.end && s.end < today)) {
+          const what = s.kind === 'rerun' ? 'Rerun' : 'Running';
+          return {
+            kind: s.kind,
+            label: s.end ? `${s.kind === 'rerun' ? 'Rerun · ' : ''}Until ${md(s.end)}` : what,
+            title: `${what} in JP${range ? `: ${range}` : ''}`,
+            dates: range || all, // a rerun with no dates of its own: when it ran before
+          };
+        }
+        return {
+          kind: 'ended',
+          label: 'Ended',
+          title: `Over in JP${all ? `: ${all}` : ''}`,
+          dates: all,
+        };
+      }
+      async function loadJp() {
+        try {
+          const res = await fetch('data/jp-status.json', { cache: 'no-cache' });
+          if (!res.ok) return;
+          const data = await res.json();
+          const map = new Map();
+          for (const [name, periods] of data.ended) map.set(bare(name), { name, kind: 'ended', periods });
+          // Running and rerun win over an older "ended" entry for the same area.
+          for (const kind of ['rerun', 'running'])
+            for (const [name, start, end] of data[kind]) {
+              const old = map.get(bare(name));
+              map.set(bare(name), { name, kind, start, end, periods: old?.periods });
+            }
+          JP = map;
+        } catch {}
+      }
+
+      // Collab areas the JP wiki has but LXNS (CN) doesn't: listed by name, status and
+      // dates only. Then everything goes newest first, by the JP start date where known.
+      function addJpOnly() {
+        const have = new Set(AREAS.map((a) => bare(a.name)));
+        for (const [k, s] of JP)
+          if (!have.has(k))
+            AREAS.push({ name: s.name, collab: true, jpOnly: true, date: '', songs: [], icon: [], plate: [], frame: [], title: [] });
+        const start = (a) => {
+          const s = JP.get(bare(a.name));
+          const dates = [...(s?.periods || []).map((p) => p[0]), s?.start].filter(Boolean).sort();
+          return dates[0] || a.date || '';
+        };
+        // Running first, then reruns, then the rest. (LXNS dates are CN ones, some of them in
+        // the future, so they would otherwise sort above areas running in JP now.)
+        const rank = (a) => ({ running: 0, rerun: 1 })[jpStatus(a)?.kind] ?? 2;
+        AREAS.sort((a, b) => rank(a) - rank(b) || start(b).localeCompare(start(a)));
+      }
+
       async function load() {
         try {
           const res = await fetch('data/areas.json', { cache: 'no-cache' });
@@ -424,6 +530,8 @@
           document.getElementById('status').textContent = 'Could not load the areas: ' + error.message;
           return;
         }
+        await loadJp(); // optional: without it, no status, dates or JP-only areas
+        addJpOnly();
         for (const a of AREAS) {
           const names = [...a.icon, ...a.plate, ...a.frame].map((x) => x[1]).concat(a.title.map((x) => x[0]));
           a.search = [key(a.name), key([...names, ...a.songs].join('\n'))];

@@ -55,3 +55,12 @@ if get "$tmp/genres.json" "$lx/collection-genre/list" &&
 else
   echo "No LXNS data: kept the old data/areas.json."
 fi
+
+# JP status of event (collab) areas: running, rerun or over, with dates (the gamerch wiki).
+# Optional: if the wiki can't be read, the last data/jp-status.json stays.
+if python3 scripts/jp_status.py >"$tmp/jp-status.json"; then
+  mv "$tmp/jp-status.json" data/jp-status.json
+  echo "Updated data/jp-status.json."
+else
+  echo "Kept the old data/jp-status.json."
+fi
