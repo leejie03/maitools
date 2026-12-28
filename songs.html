@@ -74,7 +74,6 @@
         display: flex;
         align-items: center;
         gap: 0.45rem;
-        font-variant-numeric: tabular-nums;
       }
       .range-btn .dot {
         width: 0.7rem;
@@ -122,7 +121,6 @@
         border: 1px solid var(--line);
         border-radius: calc(8px * var(--sq));
         background: var(--card);
-        font-variant-numeric: tabular-nums;
       }
       .range-inline:focus-within {
         border-color: var(--accent);
@@ -190,7 +188,7 @@
         .range-inline {
           display: flex;
         }
-        .ranges > ui-popover {
+        .range-set > ui-popover {
           display: none;
         }
       }
@@ -380,33 +378,211 @@
       .check.cn-check {
         --on: var(--basic);
       }
-      /* The ranges' on/off switch. On (the default) it filters; it only looks lit while a
-         range is set, since otherwise there is nothing to filter. Off, every chart shows,
-         the ones in the ranges keep their dots, and the range controls dim. */
-      .ranges > .range-filter {
+      /* The first row: the level ranges or, in Rating mode, the rating floors, both in one
+         grid cell so the row keeps its width; then the mode menu (the funnel). */
+      .ranges {
+        display: grid;
+        grid-template-columns: auto auto;
+        gap: 0.5rem;
+      }
+      .range-set,
+      .rating-ctl {
+        grid-area: 1 / 1;
+        display: flex;
+        gap: 0.5rem;
+        min-width: 0;
+      }
+      .ranges[data-mode='rating'] .range-set,
+      .ranges:not([data-mode='rating']) .rating-ctl {
+        visibility: hidden;
+      }
+      /* All charts: the ranges only mark charts, so they dim */
+      .ranges[data-mode='all'] :is(.range-btn, .range-inline) {
+        opacity: 0.5;
+      }
+      .rating-ctl ui-popover-trigger {
+        display: contents;
+      }
+      .floors-btn {
+        flex: 1;
+        min-width: 0;
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
+        align-items: center;
+        gap: 0.5rem;
+      }
+      .floors-btn .pair,
+      .rank-btn {
+        display: inline-flex;
+        align-items: baseline;
+        justify-content: center;
+        gap: 0.3rem;
+      }
+      .rank-btn {
         flex: none;
-        align-self: stretch;
-        height: auto;
-        padding: 0 0.5rem;
+        align-items: center;
+        font-weight: 700;
       }
-      /* Off: a slash through the funnel, with a gap cut around it so it stays apart from the
-         funnel's own slanted sides. */
-      .range-filter .off {
-        display: none;
-      }
-      .range-filter:not(:has(input:checked)) .body {
-        mask: url(#funnel-cut);
-      }
-      .range-filter:not(:has(input:checked)) .off {
-        display: inline;
-      }
-      .ranges:not(.set) > .range-filter:has(input:checked) {
-        border-color: var(--line);
-        background: var(--card);
+      .floors-btn .m {
+        font-size: 0.8rem;
         color: var(--muted);
       }
-      .ranges:has(#rangeFilter:not(:checked)) :is(.range-btn, .range-inline) {
-        opacity: 0.5;
+      .floors-btn .v {
+        font-weight: 700;
+      }
+      .floors-btn .bar {
+        width: 1px;
+        height: 1.1rem;
+        background: var(--line);
+      }
+      .rank-btn svg {
+        color: var(--muted);
+      }
+      /* The mode menu's button: a funnel (Level ranges), a struck funnel (All charts) or a
+         rising line (Rating). Lit while it filters something. */
+      .mode-btn {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 36px;
+        padding: 0 0.5rem;
+        color: var(--muted);
+      }
+      .ranges.set[data-mode='levels'] .mode-btn,
+      .ranges[data-mode='rating'] .mode-btn {
+        border-color: var(--accent);
+        background: color-mix(in srgb, var(--accent) 18%, var(--card));
+        color: color-mix(in srgb, var(--accent) var(--mix-amount), var(--mix-to));
+      }
+      .mode-btn .trend,
+      .mode-btn .off,
+      .ranges[data-mode='rating'] .mode-btn .funnel {
+        display: none;
+      }
+      .ranges[data-mode='rating'] .mode-btn .trend,
+      .ranges[data-mode='all'] .mode-btn .off {
+        display: inline;
+      }
+      /* The struck funnel: a gap cut around the slash keeps it apart from the funnel's sides */
+      .ranges[data-mode='all'] .mode-btn .body {
+        mask: url(#funnel-cut);
+      }
+      .mode-menu [data-slot='menu-content'] {
+        min-width: 17rem;
+        padding: 4px;
+        background: var(--raised);
+        border-color: var(--raised-line);
+        box-shadow: var(--raised-shadow);
+        border-radius: calc(12px * var(--sq));
+      }
+      .mode-menu [data-slot='menu-radio-item'] {
+        display: flex;
+        align-items: center;
+        gap: 0.65rem;
+        padding: 0.45rem 0.6rem;
+        border-radius: calc(8px * var(--sq));
+        cursor: pointer;
+      }
+      .mode-menu [data-slot='menu-radio-item'][data-highlighted] {
+        background: color-mix(in srgb, var(--muted) 14%, transparent);
+      }
+      .mode-menu [data-slot='menu-radio-item'][data-checked] {
+        color: var(--accent);
+        font-weight: 600;
+        background: color-mix(in srgb, var(--accent) 12%, transparent);
+      }
+      .mode-menu ui-menu-item-icon {
+        display: flex;
+        flex: none;
+      }
+      .mode-text small {
+        display: block;
+        font-size: 0.75rem;
+        font-weight: 400;
+        line-height: 1.3;
+        color: var(--muted);
+      }
+      /* The rating panel */
+      .rating-panel {
+        width: 21rem;
+      }
+      .rp-hint {
+        margin: 0 0 0.7rem;
+        font-size: 0.8rem;
+        line-height: 1.4;
+        color: var(--muted);
+      }
+      .floors-form {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        align-items: center;
+        gap: 0.45rem 0.75rem;
+        margin-bottom: 0.8rem;
+      }
+      .floors-form input {
+        width: 6rem;
+        height: 36px;
+        padding: 0 0.5rem;
+        font: inherit;
+        font-size: 16px; /* 16px stops iOS from zooming in on focus */
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        color: var(--text);
+        background: var(--bg);
+        border: 1px solid var(--line);
+        border-radius: calc(8px * var(--sq));
+      }
+      .floors-form input:focus {
+        outline: 2px solid var(--accent);
+        outline-offset: 1px;
+      }
+      .rp-label {
+        margin-bottom: 0.35rem;
+        font-size: 0.8rem;
+        color: var(--muted);
+      }
+      .rank-pick {
+        position: relative;
+        display: grid;
+        grid-template-columns: repeat(6, 1fr);
+        padding: 3px;
+        border-radius: calc(10px * var(--sq));
+        background: color-mix(in srgb, var(--muted) 16%, transparent);
+      }
+      .rank-pick [data-slot='segmented-control-item'] {
+        position: relative;
+        z-index: 1;
+        min-width: 0;
+        padding: 0;
+        height: 32px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.85rem;
+        font-weight: 600;
+        color: var(--muted);
+        border-radius: calc(8px * var(--sq));
+        cursor: pointer;
+        user-select: none;
+      }
+      .rank-pick [data-slot='segmented-control-item'][data-checked] {
+        color: var(--accent);
+      }
+      .rank-pick [data-slot='segmented-control-indicator'] {
+        position: absolute;
+        left: var(--segmented-control-indicator-left);
+        top: var(--segmented-control-indicator-top);
+        width: var(--segmented-control-indicator-width);
+        height: var(--segmented-control-indicator-height);
+        border-radius: calc(8px * var(--sq));
+        background: var(--card);
+        box-shadow: 0 1px 3px rgb(0 0 0 / 0.2);
+        transition:
+          left 0.2s,
+          width 0.2s;
+      }
+      .rank-pick [data-slot='segmented-control-indicator']:not([data-visible]) {
+        display: none;
       }
       @media (hover: hover) {
         .check:hover {
@@ -585,6 +761,41 @@
 
       .title .tag {
         margin-left: 0.3rem;
+      }
+      /* Rating mode: the charts that would get in are ringed, pink for B15 and blue for B35,
+         with what they add over the floor; the song's other charts fade. */
+      tr.in-b15 {
+        --ring: var(--accent);
+      }
+      tr.in-b35 {
+        --ring: var(--r1);
+      }
+      tr.rated .pill:not(.cand, .empty) {
+        opacity: 0.4;
+      }
+      tr.rated td.lv:has(.pill:not(.cand)) .ds {
+        opacity: 0.6;
+      }
+      tr.rated .pill.cand {
+        box-shadow:
+          0 0 0 2px var(--dot-cut),
+          0 0 0 3.5px var(--ring);
+      }
+      td.lv .ds .gain {
+        font-weight: 800;
+        color: var(--ring);
+      }
+      tr.rated td.lv .ds {
+        white-space: nowrap;
+      }
+      .tag.which[hidden] {
+        display: none;
+      }
+      .tag.which {
+        padding: 0 calc(0.35rem - 1px);
+        line-height: calc(0.6rem * 1.35 - 2px);
+        color: var(--ring);
+        border: 1px solid currentColor;
       }
       .title .tag + .tag {
         margin-left: 0.2rem;
@@ -839,6 +1050,9 @@
       .notes dd {
         margin: 0;
         font-weight: 600;
+      }
+      /* Tabular figures only where numbers line up: the note counts, chart under chart */
+      .notes dd {
         font-variant-numeric: tabular-nums;
       }
       .chart {
@@ -989,8 +1203,9 @@
         }
         .ranges {
           width: 100%;
+          grid-template-columns: minmax(0, 1fr) auto;
         }
-        .ranges > ui-popover {
+        .range-set > ui-popover {
           flex: 1;
           min-width: 0;
         }
@@ -1145,12 +1360,48 @@
       </div>
 
       <div class="filters" id="filters">
-        <div class="ranges">
-          <ui-popover presentation="auto" id="range1"></ui-popover>
-          <ui-popover presentation="auto" id="range2"></ui-popover>
-          <label class="check range-filter" title="Hide charts outside the level ranges"
-            ><input id="rangeFilter" type="checkbox" checked aria-label="Hide charts outside the level ranges" /><svg class="funnel" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><mask id="funnel-cut"><rect width="24" height="24" fill="#fff"/><path d="M3 3l18 18" stroke="#000" stroke-width="5.5"/></mask><path class="body" d="M4 5h16l-6 7.5V19l-4-2v-4.5z"/><path class="off" d="M3 3l18 18"/></svg></label
-          >
+        <div class="ranges" data-mode="levels">
+          <div class="range-set">
+            <ui-popover presentation="auto" id="range1"></ui-popover>
+            <ui-popover presentation="auto" id="range2"></ui-popover>
+          </div>
+          <div class="rating-ctl">
+            <ui-popover-trigger for="ratingPop"
+              ><button class="floors-btn" aria-label="Rating floors">
+                <span class="pair"><span class="m">B15</span><span class="v" id="b15Show">–</span></span
+                ><span class="bar" aria-hidden="true"></span
+                ><span class="pair"><span class="m">B35</span><span class="v" id="b35Show">–</span></span></button
+            ></ui-popover-trigger>
+            <ui-popover-trigger for="ratingPop"
+              ><button class="rank-btn" aria-label="Usual rank">
+                <span id="rankShow">SSS</span
+                ><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button
+            ></ui-popover-trigger>
+          </div>
+          <ui-menu class="mode-menu" id="modeMenu">
+            <ui-menu-trigger
+              ><button class="mode-btn" aria-label="Filter"
+                ><svg class="funnel" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><mask id="funnel-cut"><rect width="24" height="24" fill="#fff"/><path d="M3 3l18 18" stroke="#000" stroke-width="5.5"/></mask><path class="body" d="M4 5h16l-6 7.5V19l-4-2v-4.5z"/><path class="off" d="M3 3l18 18"/></svg
+                ><svg class="trend" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3.5 17.5 9.5 11.5l4 4 7-7"/><path d="M15 8.5h5.5V14"/></svg></button
+              ></ui-menu-trigger
+            >
+            <ui-menu-content>
+              <ui-menu-radio-group id="modeGroup" default-value="levels">
+                <ui-menu-radio-item value="all" close-on-select
+                  ><ui-menu-item-icon><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 5h16l-6 7.5V19l-4-2v-4.5z" mask="url(#funnel-cut)"/><path d="M3 3l18 18"/></svg></ui-menu-item-icon
+                  ><span class="mode-text">All charts<small>Ranges only mark charts</small></span></ui-menu-radio-item
+                >
+                <ui-menu-radio-item value="levels" close-on-select
+                  ><ui-menu-item-icon><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 5h16l-6 7.5V19l-4-2v-4.5z"/></svg></ui-menu-item-icon
+                  ><span class="mode-text">Level ranges<small>Charts with a level in each range</small></span></ui-menu-radio-item
+                >
+                <ui-menu-radio-item value="rating" close-on-select
+                  ><ui-menu-item-icon><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3.5 17.5 9.5 11.5l4 4 7-7"/><path d="M15 8.5h5.5V14"/></svg></ui-menu-item-icon
+                  ><span class="mode-text">Rating candidates<small>Charts that could enter your B15 or B35 on CN</small></span></ui-menu-radio-item
+                >
+              </ui-menu-radio-group>
+            </ui-menu-content>
+          </ui-menu>
         </div>
         <div class="other">
           <input
@@ -1168,6 +1419,31 @@
           <button id="reset">Reset</button>
         </div>
       </div>
+
+      <ui-popover presentation="auto" id="ratingPop">
+        <ui-popover-content class="range-panel rating-panel">
+          <ui-popover-title>Rating candidates</ui-popover-title>
+          <p class="rp-hint">
+            Songs with a chart that would enter your best 50 on CN at the rank you usually get,
+            easiest first. Your floors are the lowest ratings in your B15 (new songs) and B35
+            (older songs), as diving-fish shows them. Leave one empty to skip those songs.
+          </p>
+          <div class="floors-form">
+            <label for="b15">B15 floor</label
+            ><input id="b15" type="number" inputmode="numeric" min="1" max="400" placeholder="–" />
+            <label for="b35">B35 floor</label
+            ><input id="b35" type="number" inputmode="numeric" min="1" max="400" placeholder="–" />
+          </div>
+          <div class="rp-label" id="rankLabel">The rank you usually get</div>
+          <ui-segmented-control class="rank-pick" id="rankPick" aria-labelledby="rankLabel" default-value="SSS"
+            ><ui-segmented-control-indicator></ui-segmented-control-indicator><ui-segmented-control-item value="S">S</ui-segmented-control-item><ui-segmented-control-item value="S+">S+</ui-segmented-control-item><ui-segmented-control-item value="SS">SS</ui-segmented-control-item><ui-segmented-control-item value="SS+">SS+</ui-segmented-control-item><ui-segmented-control-item value="SSS">SSS</ui-segmented-control-item><ui-segmented-control-item value="SSS+">SSS+</ui-segmented-control-item></ui-segmented-control
+          >
+          <div class="pop-actions">
+            <span></span>
+            <ui-popover-close><button data-variant="solid">Done</button></ui-popover-close>
+          </div>
+        </ui-popover-content>
+      </ui-popover>
 
       <div class="table-wrap">
         <table>
@@ -1240,6 +1516,8 @@
         romajiKeys,
         romajiQuery,
         trackHeaderHeight,
+        RANKS,
+        rating,
       } from './shared.js';
 
       trackHeaderHeight();
@@ -1500,6 +1778,26 @@
         );
       }
 
+      // What the first row filters by: 'levels' (the ranges), 'all' (every chart; the ranges
+      // only mark charts) or 'rating' (Rating candidates). Remembered under the key of the old
+      // on/off switch: '' was on (levels), 'off' was all.
+      const MODE_KEY = 'maimai-songs:rangeFilter';
+      let mode = 'levels';
+      try {
+        mode = { '': 'levels', off: 'all', rating: 'rating' }[localStorage.getItem(MODE_KEY) ?? ''] || 'levels';
+      } catch {}
+      // Rating mode's floors (null: not entered) and usual rank, remembered per browser.
+      const RATING_KEY = 'maimai-songs:rating';
+      const RANK_NAMES = ['S', 'S+', 'SS', 'SS+', 'SSS', 'SSS+'];
+      const ratingSet = { b15: null, b35: null, rank: 'SSS' };
+      const asFloor = (v) => (Number.isInteger(v) && v > 0 && v <= 400 ? v : null);
+      try {
+        const saved = JSON.parse(localStorage.getItem(RATING_KEY)) || {};
+        ratingSet.b15 = asFloor(saved.b15);
+        ratingSet.b35 = asFloor(saved.b35);
+        if (RANK_NAMES.includes(saved.rank)) ratingSet.rank = saved.rank;
+      } catch {}
+
       let ROWS = [];
       let DATA_DATE = null; // when the daily job last checked the data (data/checked.json)
       // 2026.12.23 (local time)
@@ -1588,9 +1886,10 @@
           ? filters.getBoundingClientRect().bottom
           : document.querySelector('thead th').getBoundingClientRect().bottom; // the cells stick
 
-      function decorate({ row, h1, h2, marked }) {
+      function decorate({ row, h1, h2, marked, gains, kind }) {
         // Rows are built once and reused, so loaded covers stay put (no flashing).
         const el = (row.el ||= buildRow(row));
+        showRated(el, row, gains, kind);
         DIFFS.forEach(([d], i) => {
           const in1 = !!h1 && h1.includes(d),
             in2 = !!h2 && h2.includes(d);
@@ -1603,6 +1902,29 @@
         const img = el.querySelector('.cover img[data-src]');
         if (img) coverObserver.observe(img);
         return el;
+      }
+
+      // Rating mode shows the CN levels, as they count on CN, with what each chart that gets in
+      // adds; otherwise the JP levels. Only redrawn when that changes.
+      function showRated(el, row, gains, kind) {
+        const state = gains ? kind + gains.join() : '';
+        if (el.ratedState === state) return;
+        el.ratedState = state;
+        el.classList.toggle('rated', !!gains);
+        el.classList.toggle('in-b15', kind === 'new');
+        el.classList.toggle('in-b35', kind === 'old');
+        el.which.hidden = !gains;
+        el.which.textContent = kind === 'new' ? 'B15' : 'B35';
+        DIFFS.forEach(([d], i) => {
+          const pill = el.pills[i];
+          if (!row.levels[d]) return; // an empty slot stays "–"
+          const cand = !!gains && gains[i] > 0;
+          pill.classList.toggle('cand', cand);
+          pill.textContent = (gains && row.cnLevels[i]) || row.levels[d];
+          const ds = gains ? row.cnDs[i] : row.ds[d];
+          el.dsEls[i].innerHTML =
+            (cand ? `<b class="gain">+${gains[i]}</b> ` : '') + (ds ? ds.toFixed(1) : '&nbsp;');
+        });
       }
 
       function setPads() {
@@ -1678,7 +2000,7 @@
         for (let i = first; i < last; i++) {
           const el = matched[i].row.el;
           const r = el?.isConnected && el.getBoundingClientRect();
-          if (r && r.bottom > edge) return { order: matched[i].row.order, y: r.top };
+          if (r && r.bottom > edge) return { row: matched[i].row, index: i, order: matched[i].row.order, y: r.top };
         }
         return null;
       }
@@ -1693,11 +2015,37 @@
         const romaji = search.length >= 2 ? romajiQuery(search) : '';
         const cnOnly = document.getElementById('cnOnly').checked;
         const bmOnly = document.getElementById('bmOnly').checked;
-        const rangeFilter = document.getElementById('rangeFilter').checked;
+        const rangeFilter = mode === 'levels';
         document.querySelector('.ranges').classList.toggle('set', !!(r1 || r2));
         const shown = [];
         let inRanges = 0;
-        for (const row of ROWS) {
+        // Rating mode: songs on CN with a chart whose rating at the usual rank beats the floor
+        // of its group (B15 for new songs, B35 for older ones), easiest such chart first.
+        const floors = { new: ratingSet.b15, old: ratingSet.b35 };
+        const [, achievement, factor] = RANKS.find(([name]) => name === ratingSet.rank);
+        for (const row of mode === 'rating' ? ROWS : []) {
+          const marked = bookmarks.has(row.id);
+          if (bmOnly && !marked) continue;
+          if (!row.cnDs) continue;
+          if (search && !row.search.includes(search) && !(romaji && row.romaji.includes(romaji)))
+            continue;
+          const kind = row.isNew ? 'new' : 'old';
+          const floor = floors[kind];
+          if (floor == null) continue;
+          let easiest = Infinity,
+            best = 0;
+          const gains = row.cnDs.map((ds) => {
+            const gain = ds ? rating(ds, achievement, factor) - floor : 0;
+            if (gain > 0) {
+              easiest = Math.min(easiest, ds);
+              best = Math.max(best, gain);
+            }
+            return gain;
+          });
+          if (best) shown.push({ row, marked, gains, kind, easiest, best });
+        }
+        shown.sort((a, b) => a.easiest - b.easiest || b.best - a.best || a.row.order - b.row.order);
+        for (const row of mode === 'rating' ? [] : ROWS) {
           const marked = bookmarks.has(row.id);
           if (bmOnly && !marked) continue;
           if (cnOnly && !row.cn) continue;
@@ -1722,8 +2070,12 @@
         matched = shown;
         layoutOffsets();
         if (anchor) {
-          let i = matched.findIndex(({ row }) => row.order >= anchor.order);
-          if (i < 0) i = matched.length - 1;
+          // The same song, else (in list order) the next one still listed, or in Rating mode's
+          // own order the one now in its place.
+          let i = matched.findIndex(({ row }) => row === anchor.row);
+          if (i < 0)
+            i = mode === 'rating' ? anchor.index : matched.findIndex(({ row }) => row.order >= anchor.order);
+          if (i < 0 || i >= matched.length) i = matched.length - 1;
           if (i >= 0) scrollTo(0, listTop() + offsets[i] - anchor.y);
         } else if (!keep) {
           // Back to the top of the list, if it was scrolled past.
@@ -1735,13 +2087,19 @@
           tbody.innerHTML = `<tr><td class="empty-state" colspan="8">${
             bmOnly && !bookmarks.size
               ? 'No bookmarks yet. Tap ☆ next to a song to bookmark it.'
-              : 'No charts match these filters.'
+              : mode === 'rating' && floors.new == null && floors.old == null
+                ? 'Enter your B15 and B35 floors to see which charts could raise your rating.'
+                : mode === 'rating'
+                  ? `No charts beat your floors at ${ratingSet.rank}.`
+                  : 'No charts match these filters.'
           }</td></tr>`;
         document.getElementById('status').textContent =
           // Short enough for one line on a phone.
-          (!rangeFilter && (r1 || r2)
-            ? `${shown.length} of ${ROWS.length} · ${inRanges} in range`
-            : `${shown.length} of ${ROWS.length} charts`) +
+          (mode === 'rating'
+            ? `${shown.length} ${shown.length === 1 ? 'song' : 'songs'} could get in`
+            : mode === 'all' && (r1 || r2)
+              ? `${shown.length} of ${ROWS.length} · ${inRanges} in range`
+              : `${shown.length} of ${ROWS.length} charts`) +
           (DATA_DATE ? ` · checked ${ymd(DATA_DATE)}` : '');
       }
 
@@ -1770,11 +2128,13 @@
           `<td class="song"><div class="song-wrap"><button class="cover" aria-label="Details: ${esc(row.title)}">${cover}</button><div class="song-text">` +
           `<div class="meta"><span>${esc(row.categoryShort)}</span></div>` +
           `${row.kana ? `<div class="kana" lang="ja">${esc(row.kana)}</div>` : ''}` +
-          `<div class="title">${jaText(row.title)}${type}${cnMark}</div><div class="artist">${jaText(row.artist)}</div></div></div></td>` +
+          `<div class="title">${jaText(row.title)}${type}${cnMark}<span class="tag which" hidden></span></div><div class="artist">${jaText(row.artist)}</div></div></div></td>` +
           `<td class="cat">${esc(row.category)}</td>${levels}` +
           `<td class="bmc"><button class="star" data-id="${esc(row.id)}"></button>` +
           `<a class="rate" href="rating.html#${encodeURIComponent(`${row.type}:${row.title}`)}" title="DX rating" aria-label="DX rating for ${esc(row.title)}">${RATE_ICON}</a></td>`;
         tr.pills = [...tr.querySelectorAll('.pill')];
+        tr.dsEls = tr.pills.map((pill) => pill.nextElementSibling);
+        tr.which = tr.querySelector('.tag.which');
         tr.song = row;
         return tr;
       }
@@ -1965,7 +2325,7 @@
             'Could not load the data: ' + error.message;
           return;
         }
-        const onCn = new Set(cnList.map((s) => key(s.title) + '\t' + s.type));
+        const cnBy = new Map(cnList.map((s) => [key(s.title) + '\t' + s.type, s]));
         const internal = internalLevels(jp, cnList);
         for (const song of songs) {
           if (song.catcode === UTAGE) continue;
@@ -1979,6 +2339,7 @@
           for (const [prefix, type, cnType] of CHART_TYPES) {
             if (!(prefix + 'mas' in song)) continue;
             const inner = internal(song, prefix, type, cnType);
+            const cn = cnBy.get(key(song.title) + '\t' + cnType);
             const levels = {},
               values = {},
               ds = {};
@@ -1999,7 +2360,12 @@
               category,
               categoryShort,
               kana: showKana,
-              cn: onCn.has(key(song.title) + '\t' + cnType),
+              cn: !!cn,
+              // For Rating mode: the CN internal levels and levels, and whether the song is from
+              // CN's current versions (counted in B15).
+              cnDs: cn ? DIFFS.map((_, i) => cn.ds[i] ?? null) : null,
+              cnLevels: cn ? DIFFS.map((_, i) => cn.level[i] ?? '') : null,
+              isNew: !!cn?.basic_info?.is_new,
               search: key(song.title + ' ' + song.artist + ' ' + kana),
               romaji: romajiKeys(kana, song.artist),
             });
@@ -2034,21 +2400,9 @@
       try {
         cnOnlyBox.checked = localStorage.getItem(CN_KEY) === '1';
       } catch {}
-      // The ranges' on/off switch, remembered too. On unless switched off.
-      const RANGE_FILTER_KEY = 'maimai-songs:rangeFilter';
-      const rangeFilterBox = document.getElementById('rangeFilter');
-      const saveRangeFilter = () => {
-        try {
-          localStorage.setItem(RANGE_FILTER_KEY, rangeFilterBox.checked ? '' : 'off');
-        } catch {}
-      };
-      try {
-        rangeFilterBox.checked = localStorage.getItem(RANGE_FILTER_KEY) !== 'off';
-      } catch {}
       filters.addEventListener('input', (event) => {
         if (event.target === cnOnlyBox) saveCnOnly();
-        if (event.target === rangeFilterBox) saveRangeFilter();
-        if (event.target.matches('#cnOnly, #bmOnly, #rangeFilter')) render({ keep: true });
+        if (event.target.matches('#cnOnly, #bmOnly')) render({ keep: true });
         if (event.target.id === 'search') render();
       });
       document.getElementById('reset').addEventListener('click', () => {
@@ -2056,11 +2410,90 @@
         document.getElementById('search').value = '';
         cnOnlyBox.checked = false;
         saveCnOnly();
-        rangeFilterBox.checked = true;
-        saveRangeFilter();
+        setMode('levels', false);
         document.getElementById('bmOnly').checked = false;
         render();
       });
+
+      const rangesRow = document.querySelector('.ranges');
+      const modeMenu = document.getElementById('modeMenu');
+      const modeGroup = document.getElementById('modeGroup');
+      const ratingPop = document.getElementById('ratingPop');
+      const MODE_NAMES = { all: 'All charts', levels: 'Level ranges', rating: 'Rating candidates' };
+      function showMode() {
+        rangesRow.dataset.mode = mode;
+        const button = rangesRow.querySelector('.mode-btn');
+        button.setAttribute('aria-label', `Filter: ${MODE_NAMES[mode]}`);
+        button.title = `Filter: ${MODE_NAMES[mode]}`;
+        if (modeGroup.value !== undefined && modeGroup.value !== mode) modeGroup.value = mode;
+      }
+      // The rating panel opens by itself the first time Rating is picked without floors, once
+      // the menu has closed (it returns focus to its button as it closes).
+      let openRatingAfterMenu = false;
+      function setMode(next, draw = true) {
+        if (next === mode) return showMode();
+        const was = mode;
+        mode = next;
+        try {
+          localStorage.setItem(MODE_KEY, { levels: '', all: 'off', rating: 'rating' }[mode]);
+        } catch {}
+        showMode();
+        if (mode === 'rating' && ratingSet.b15 == null && ratingSet.b35 == null) openRatingAfterMenu = true;
+        // Into or out of Rating the list is a different one: start at its top.
+        if (draw) render({ keep: was !== 'rating' && mode !== 'rating' });
+      }
+      modeGroup.addEventListener('valuechange', (event) => {
+        if (event.detail.value) setMode(event.detail.value);
+      });
+      modeMenu.addEventListener('openchangecomplete', () => {
+        if (!openRatingAfterMenu || modeMenu.querySelector('[data-slot="menu-content"]')?.hasAttribute('data-open')) return;
+        openRatingAfterMenu = false;
+        ratingPop.api?.open();
+      });
+
+      const b15Box = document.getElementById('b15'),
+        b35Box = document.getElementById('b35'),
+        rankPick = document.getElementById('rankPick');
+      function showRating() {
+        document.getElementById('b15Show').textContent = ratingSet.b15 ?? '–';
+        document.getElementById('b35Show').textContent = ratingSet.b35 ?? '–';
+        document.getElementById('rankShow').textContent = ratingSet.rank;
+        for (const [box, v] of [
+          [b15Box, ratingSet.b15],
+          [b35Box, ratingSet.b35],
+        ])
+          if (document.activeElement !== box) box.value = v ?? '';
+      }
+      function saveRating() {
+        try {
+          localStorage.setItem(RATING_KEY, JSON.stringify(ratingSet));
+        } catch {}
+        showRating();
+        if (mode === 'rating') render();
+      }
+      for (const [box, k] of [
+        [b15Box, 'b15'],
+        [b35Box, 'b35'],
+      ]) {
+        box.addEventListener('input', () => {
+          const v = asFloor(Math.round(Number(box.value)));
+          if (v === ratingSet[k] || (box.value !== '' && v === null)) return;
+          ratingSet[k] = box.value === '' ? null : v;
+          saveRating();
+        });
+        box.addEventListener('change', showRating); // tidy what was typed
+      }
+      customElements.whenDefined('ui-segmented-control').then(() => {
+        rankPick.value = ratingSet.rank;
+        rankPick.addEventListener('valuechange', (event) => {
+          if (!event.detail.value || event.detail.value === ratingSet.rank) return;
+          ratingSet.rank = event.detail.value;
+          saveRating();
+        });
+      });
+      customElements.whenDefined('ui-menu-radio-group').then(() => (modeGroup.value = mode));
+      showMode();
+      showRating();
 
       // A cover that fails to load is hidden, so only the grey box shows.
       // (Error events do not bubble, so listen in the capture phase.)

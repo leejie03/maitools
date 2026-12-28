@@ -591,28 +591,12 @@
         romajiKeys,
         romajiQuery,
         trackHeaderHeight,
+        RANKS,
+        rating,
       } from './shared.js';
 
       trackHeaderHeight();
 
-      // Rank: name, lowest achievement (%), rating factor. Highest first.
-      const RANKS = [
-        ['SSS+', 100.5, 22.4],
-        ['SSS', 100, 21.6],
-        ['SS+', 99.5, 21.1],
-        ['SS', 99, 20.8],
-        ['S+', 98, 20.3],
-        ['S', 97, 20.0],
-        ['AAA', 94, 16.8],
-      ];
-      // floor(level × achievement% × factor / 100), in whole numbers so 14.7 × 100.5% × 22.4
-      // gives 330 and not 330.999… or 329.
-      function rating(level, achievement, factor) {
-        const l = Math.round(level * 10),
-          a = Math.round(achievement * 10000),
-          f = Math.round(factor * 10);
-        return Math.floor((l * a * f) / 100_000_000);
-      }
       // No exact internal level known: the range the shown level allows.
       // 13 → 13.0–13.5, 13+ → 13.6–13.9. Below 7 there is no "+", so 6 → 6.0–6.9.
       // 15 is the top: 15.0 only.

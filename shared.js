@@ -1,4 +1,4 @@
-// Shared by the three pages: chart data shapes and the search helpers.
+// Shared by the pages: chart data shapes, the rating formula and the search helpers.
 
 // Column order in the table: id, short label, level suffix in SEGA's file.
 export const DIFFS = [
@@ -35,6 +35,25 @@ export function levelValue(level) {
   return m ? Number(m[1]) + (m[2] ? 0.6 : 0) : null;
 }
 export const key = (t) => t.normalize('NFKC').trim().toLowerCase();
+
+// Rank: name, lowest achievement (%), rating factor. Highest first.
+export const RANKS = [
+  ['SSS+', 100.5, 22.4],
+  ['SSS', 100, 21.6],
+  ['SS+', 99.5, 21.1],
+  ['SS', 99, 20.8],
+  ['S+', 98, 20.3],
+  ['S', 97, 20.0],
+  ['AAA', 94, 16.8],
+];
+// floor(level × achievement% × factor / 100), in whole numbers so 14.7 × 100.5% × 22.4
+// gives 330 and not 330.999… or 329.
+export function rating(level, achievement, factor) {
+  const l = Math.round(level * 10),
+    a = Math.round(achievement * 10000),
+    f = Math.round(factor * 10);
+  return Math.floor((l * a * f) / 100_000_000);
+}
 
 // Song text with kana or kanji, wrapped in lang="ja" so kanji take their Japanese shapes
 // (a Chinese-language phone would otherwise draw some, like 直 or 骨, the Chinese way).
