@@ -326,12 +326,19 @@
         text-transform: uppercase;
         letter-spacing: 0.04em;
       }
-      /* Group headers in the CN order */
+      /* Group headers in the CN order: each pins under the search bar while its group scrolls
+         by (--filters-h is kept set to the bar's height) */
       .group-head {
-        margin: 1rem 0.2rem 0.45rem;
+        position: sticky;
+        top: calc(var(--head-h, 0px) + var(--filters-h, 0px));
+        z-index: 1;
+        margin: 0.6rem -1rem 0.45rem;
+        padding: 0.35rem 1.2rem;
+        /* Solid: a later header pins over the earlier one, which must not show through */
+        background: var(--bg);
       }
       .group-head:first-child {
-        margin-top: 0.2rem;
+        margin-top: -0.6rem;
       }
       .body > h2:first-child {
         margin-top: 0.2rem;
@@ -1023,6 +1030,12 @@
           render();
         });
       }
+
+      // The search bar's height, so the CN group headers can pin right under it.
+      const bar = document.querySelector('.filters');
+      new ResizeObserver(() =>
+        document.documentElement.style.setProperty('--filters-h', bar.offsetHeight + 'px'),
+      ).observe(bar);
 
       let timer;
       document.getElementById('search').addEventListener('input', () => {
