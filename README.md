@@ -8,7 +8,7 @@ The home page (`index.html`) links to the pages: Songs (`songs.html`), Areas (`a
 The song list (`songs.html`):
 
 - Song data comes from SEGA's official Japanese song list. Utage charts are left out.
-- Charts that are not on the Chinese server are marked "No CN" (✗ in the CN column), based on the diving-fish song list; most are, so those get no mark.
+- Charts that are not on the Chinese server are marked with a struck-out "CN" pill after DX/STD, based on the diving-fish song list; most are, so those get no mark.
 - Each level shows its internal level underneath (e.g. 14+ → 14.8). It is left blank when it isn't known.
 - Internal levels come from [DXRating](https://dxrating.net) (JP): Data from DXRating (dxrating.net). DXRating fills unknown ones with the lowest value the level allows, so such a value is kept only when [arcade-songs](https://arcade-songs.zetaraku.dev/maimai/) or diving-fish agrees (`scripts/jp_levels.py` builds `data/jp.json`). Charts DXRating doesn't know use the diving-fish (CN) value where the CN level matches JP's.
 - The level range filter shows charts that have one difficulty in each range. With a mouse, levels are picked from dropdowns you can type into (Combobox); on touch screens, on wheels (Popover, Listbox and `bindScrollPicker`). Both are built with [ui-sdk](https://ui-sdk.dev). The funnel button next to the ranges switches their filtering off and on: off, every chart shows, and the ones in the ranges keep their dots.

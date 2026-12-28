@@ -429,22 +429,18 @@
       .table-wrap {
         container-type: inline-size;
         --lv-w: 3.8rem;
-        --cn-w: 2.6rem;
         --bm-w: 2.6rem;
       }
       col.c-lv {
         width: var(--lv-w);
       }
-      col.c-cn {
-        width: var(--cn-w);
-      }
       col.c-bm {
         width: var(--bm-w);
       }
       /* Category: at most 30% of the song column (= 0.3 / 1.3 of the space the two share), and at most 10.5rem.
-     The shared space is the table width minus the 5 level columns, CN and the bookmark column. */
+     The shared space is the table width minus the 5 level columns and the bookmark column. */
       col.c-cat {
-        width: min(10.5rem, (100cqw - 5 * var(--lv-w) - var(--cn-w) - var(--bm-w)) * 0.3 / 1.3);
+        width: min(10.5rem, (100cqw - 5 * var(--lv-w) - var(--bm-w)) * 0.3 / 1.3);
       }
       td.bmc {
         text-align: center;
@@ -507,9 +503,7 @@
       thead th:last-child {
         border-top-right-radius: var(--radius);
       }
-      thead th.lv,
-      thead th.cn,
-      td.cn {
+      thead th.lv {
         text-align: center;
       }
       tbody tr + tr td {
@@ -591,18 +585,17 @@
       .title .tag {
         margin-left: 0.3rem;
       }
-      .cn-no {
-        display: inline-block;
-        padding: 0 0.3em;
-        font-size: 0.7rem;
-        font-weight: 700;
-        line-height: 1.45;
-        letter-spacing: 0.02em;
+      .title .tag + .tag {
+        margin-left: 0.2rem;
+      }
+      /* Same size as DX/STD: the border goes inside the padding, so the pills line up */
+      .tag.cn-no {
+        padding: 0 calc(0.35rem - 1px);
+        line-height: calc(0.6rem * 1.35 - 2px);
         color: var(--muted);
         text-decoration: line-through;
-        text-decoration-thickness: 1.5px;
-        border: 1px solid color-mix(in srgb, var(--muted) 55%, transparent);
-        border-radius: calc(4px * var(--sq));
+        text-decoration-thickness: 1px;
+        border: 1px solid color-mix(in srgb, var(--muted) 60%, transparent);
       }
 
       /* Range dots: a dot in the pill's top-right corner per range it matches.
@@ -1027,8 +1020,7 @@
           text-align: right;
           line-height: 1.3;
         }
-        td.cat,
-        td.cn {
+        td.cat {
           display: none;
         }
         td.empty-state {
@@ -1121,7 +1113,6 @@
             <col class="c-lv" />
             <col class="c-lv" />
             <col class="c-lv" />
-            <col class="c-cn" />
             <col class="c-bm" />
           </colgroup>
           <thead>
@@ -1133,7 +1124,6 @@
               <th class="lv expert">Exp</th>
               <th class="lv master">Mas</th>
               <th class="lv remaster">Re:M</th>
-              <th class="cn">CN</th>
               <th class="bmc"><span class="sr-only">Bookmark</span></th>
             </tr>
           </thead>
@@ -1496,7 +1486,7 @@
         const tr = document.createElement('tr');
         tr.className = 'pad';
         tr.setAttribute('aria-hidden', 'true');
-        tr.innerHTML = '<td colspan="9"></td>';
+        tr.innerHTML = '<td colspan="8"></td>';
         return tr;
       };
       const topPad = pad(),
@@ -1675,7 +1665,7 @@
         }
         if (shown.length) update(true);
         else
-          tbody.innerHTML = `<tr><td class="empty-state" colspan="9">${
+          tbody.innerHTML = `<tr><td class="empty-state" colspan="8">${
             bmOnly && !bookmarks.size
               ? 'No bookmarks yet. Tap ☆ next to a song to bookmark it.'
               : 'No charts match these filters.'
@@ -1702,9 +1692,8 @@
           return `<td class="lv" data-label="${label}"><span class="pill ${d}${level ? '' : ' empty'}">${level ? esc(level) : '–'}</span>${inner}</td>`;
         }).join('');
         const type = `<span class="tag ${row.type}">${row.type}</span>`;
-        // Most songs are in CN too: only the ones that aren't get a mark, a struck-out "CN".
+        // Most songs are in CN too: only the ones that aren't get a pill after DX/STD, a struck-out "CN".
         const cnMark = row.cn ? '' : NO_CN;
-        const cnText = row.cn ? '' : NO_CN;
         // No src yet: coverObserver sets it when the row comes near the screen.
         const cover = row.image
           ? `<img decoding="async" width="52" height="52" alt="" data-src="${JACKET_URL}${encodeURIComponent(row.image)}">`
@@ -1712,10 +1701,10 @@
         const tr = document.createElement('tr');
         tr.innerHTML =
           `<td class="song"><div class="song-wrap"><button class="cover" aria-label="Details: ${esc(row.title)}">${cover}</button><div class="song-text">` +
-          `<div class="meta"><span>${esc(row.categoryShort)}</span>${cnText}</div>` +
+          `<div class="meta"><span>${esc(row.categoryShort)}</span></div>` +
           `${row.kana ? `<div class="kana" lang="ja">${esc(row.kana)}</div>` : ''}` +
-          `<div class="title">${jaText(row.title)}${type}</div><div class="artist">${jaText(row.artist)}</div></div></div></td>` +
-          `<td class="cat">${esc(row.category)}</td>${levels}<td class="cn">${cnMark}</td>` +
+          `<div class="title">${jaText(row.title)}${type}${cnMark}</div><div class="artist">${jaText(row.artist)}</div></div></div></td>` +
+          `<td class="cat">${esc(row.category)}</td>${levels}` +
           `<td class="bmc"><button class="star" data-id="${esc(row.id)}"></button>` +
           `<a class="rate" href="rating#${encodeURIComponent(`${row.type}:${row.title}`)}" title="DX rating" aria-label="DX rating for ${esc(row.title)}">${RATE_ICON}</a></td>`;
         tr.pills = [...tr.querySelectorAll('.pill')];
@@ -1723,8 +1712,8 @@
         return tr;
       }
 
-      // Not in the CN version: a small outlined "CN", struck through.
-      const NO_CN = '<span class="cn-no" title="Not in the CN version" aria-label="Not in the CN version">CN</span>';
+      // Not in the CN version: an outlined pill like DX/STD, with "CN" struck through.
+      const NO_CN = '<span class="tag cn-no" title="Not in the CN version" aria-label="Not in the CN version">CN</span>';
 
       function showBookmark(button, marked) {
         button.classList.toggle('on', marked);
