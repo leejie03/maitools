@@ -84,25 +84,25 @@
         letter-spacing: 0.03em;
         text-shadow: none; /* not the area name's glow */
       }
-      /* Soft tints, not solid flags: JP rose, CN amber, WW blue */
+      /* Soft tints, not solid flags: JP rose, CN gold, WW blue (hues far apart to skim) */
       .srv.jp {
-        --c: #c8435a;
+        --c: #d23a5f;
       }
       .srv.cn {
-        --c: #b7791f;
+        --c: #c49a00;
       }
       .srv.ww {
         --c: #3b78c4;
       }
       .srv {
         color: var(--c);
-        background: color-mix(in srgb, var(--c) 14%, transparent);
-        box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 35%, transparent);
+        background: color-mix(in srgb, var(--c) 18%, transparent);
+        box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 45%, transparent);
       }
       @media (prefers-color-scheme: dark) {
         .srv {
-          color: color-mix(in srgb, var(--c) 60%, #fff);
-          background: color-mix(in srgb, var(--c) 22%, transparent);
+          color: color-mix(in srgb, var(--c) 70%, #fff);
+          background: color-mix(in srgb, var(--c) 28%, transparent);
         }
       }
       /* Smaller in the dates line and the dates inside a card */
