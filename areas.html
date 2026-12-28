@@ -456,8 +456,7 @@
       /* Tight lines, so a long title wrapping stays one compact pill (a full pill radius
          would balloon on two lines) */
       .title {
-        /* The gap between wrapped lines stays smaller than the space above and below */
-        padding: 0.2rem 0.6rem;
+        padding: 0.1rem 0.6rem;
         line-height: 1.1;
         border-radius: 0.7em;
         corner-shape: round;
@@ -465,6 +464,11 @@
         font-weight: 600;
         color: #1d1f27;
         background: #d9dbe3;
+      }
+      /* Wrapped onto more lines (marked by markWrapped): more room above and below, so the
+         gap between its lines stays smaller than that */
+      .title.wrapped {
+        padding-block: 0.2rem;
       }
       .title.Bronze {
         background: #e2b48a;
@@ -690,6 +694,21 @@
           .map((x) => x.a);
       }
 
+      // Titles that wrap onto two or more lines get class "wrapped" (CSS can't tell).
+      function markWrapped(root) {
+        for (const t of root.querySelectorAll('.title')) {
+          const r = document.createRange();
+          r.selectNodeContents(t);
+          const tops = new Set([...r.getClientRects()].map((x) => Math.round(x.top)));
+          t.classList.toggle('wrapped', tops.size > 1);
+        }
+      }
+      let rewrap;
+      addEventListener('resize', () => {
+        clearTimeout(rewrap);
+        rewrap = setTimeout(() => document.querySelectorAll('.area[open] .body').forEach(markWrapped), 150);
+      });
+
       function render() {
         const q = key(document.getElementById('search').value);
         const list = document.getElementById('areas');
@@ -741,6 +760,7 @@
           d.addEventListener('toggle', () => {
             const b = d.querySelector('.body');
             if (d.open && !b.childElementCount) b.innerHTML = body(a);
+            if (d.open) markWrapped(b);
           });
           // A match inside the area (a character, a song…): open it to show where.
           if (q && !inName) d.open = true;
