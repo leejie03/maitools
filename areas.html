@@ -65,8 +65,8 @@
         border-radius: calc(7px * var(--sq));
         cursor: pointer;
       }
-      /* Now: JP / WW / CN, chips like the song list's ☆ and CN filters. On, they fill with
-         their colour; several can be on at once. */
+      /* Now: JP / WW / CN, chips like the song list's ☆ and CN filters; several can be on at
+         once. */
       .servers {
         display: inline-flex;
         align-items: center;
@@ -78,7 +78,6 @@
         color: var(--muted);
       }
       .chip {
-        --on: var(--accent);
         min-width: 34px;
         height: 32px;
         padding: 0 0.45rem;
@@ -95,19 +94,23 @@
           border-color 0.15s,
           color 0.15s;
       }
+      /* On, each chip turns into its flag's colours (the same muted ones as the flags) */
       .chip.jp {
-        --on: #c8435a;
+        --bg: #ece8e4;
+        --fg: #b4505f;
       }
       .chip.ww {
-        --on: #3b78c4;
+        --bg: #4f6f99;
+        --fg: #e6ecf3;
       }
       .chip.cn {
-        --on: var(--basic);
+        --bg: #b04a48;
+        --fg: #e6cf86;
       }
       .chip[aria-pressed='true'] {
-        border-color: var(--on);
-        background: color-mix(in srgb, var(--on) 18%, var(--card));
-        color: color-mix(in srgb, var(--on) var(--mix-amount), var(--mix-to));
+        color: var(--fg);
+        background: var(--bg);
+        border-color: color-mix(in srgb, var(--bg) 80%, #000);
       }
       @media (hover: hover) {
         .chip:hover {
