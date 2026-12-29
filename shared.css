@@ -112,7 +112,9 @@ textarea {
 }
 
 /* Level pills, colored by difficulty */
+/* Case-sensitive forms lift the "+" of 13+ to the middle of the digits */
 .pill {
+  font-feature-settings: 'palt', 'case';
   display: inline-block;
   width: 100%;
   padding: 0.3rem 0;

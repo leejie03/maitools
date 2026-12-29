@@ -333,6 +333,14 @@
       .graph .guide.off {
         display: none;
       }
+      /* Ranks and levels (SS+, 13+): case-sensitive forms lift the "+" to the middle of the
+         capitals and digits */
+      .ranks,
+      .graph text,
+      .readout,
+      .factors {
+        font-feature-settings: 'palt', 'case';
+      }
       .readout {
         display: flex;
         flex-wrap: wrap;
