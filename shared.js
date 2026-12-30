@@ -60,13 +60,12 @@ export function rating(level, achievement, factor) {
 // Latin-only text is left alone: on Windows, lang="ja" would switch it to the Japanese font.
 const escapeHtml = (s) =>
   String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-// ♂♀♡♥♪♭ in titles: the system font lacks them, and an iPhone took them from a font that
-// sat them low and far off; Hiragino's sit with the letters.
-const symbols = (s) => escapeHtml(s).replace(/[\u2640-\u266F]/g, '<span class="sym">$&</span>');
+// Song names are in class "names": their symbols (☆♥♪✪…) come from the site's own symbols
+// font, so they look the same on every device (see shared.css).
 export const jaText = (s) =>
   /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u.test(s)
-    ? `<span lang="ja">${symbols(s)}</span>`
-    : symbols(s);
+    ? `<span class="names" lang="ja">${escapeHtml(s)}</span>`
+    : `<span class="names">${escapeHtml(s)}</span>`;
 
 // Internal levels (譜面定数). Returns lookup(song, prefix, type, cnType) -> five values
 // (basic to re:master), each a number or null when not known exactly.

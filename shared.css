@@ -68,25 +68,38 @@
   font-weight: 700 1000;
   unicode-range: U+3000-30FF, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FF00-FFEF;
 }
+/* Symbols in song titles and artists (☆♥♪✪…), the same on every device: system fonts draw
+   them in mixed sizes and weights, or lack them. Cut from Noto Sans JP (all weights) and
+   Noto Sans Symbols 2 (SIL Open Font License, fonts/OFL.txt) to only the symbols in the song
+   data, by scripts/symbols_font.py; the ranges are the ones it prints. A file is only loaded
+   when a page shows one of its symbols. */
+@font-face {
+  font-family: 'Song Symbols';
+  src: url('fonts/symbols-jp.woff2') format('woff2');
+  font-weight: 100 900;
+  unicode-range: U+2020, U+203B, U+2042, U+2190-2193, U+21D2, U+21D4, U+2200, U+2208, U+221E, U+222A, U+223D, U+2260, U+22BF, U+2468, U+25A0-25A1, U+25B2-25B3, U+25BC-25BD, U+25C6-25C7, U+25CB, U+25CF, U+25E4, U+2605-2606, U+2640, U+2642, U+2660-2667, U+266A-266D, U+266F, U+273F, U+2934;
+}
+@font-face {
+  font-family: 'Song Symbols';
+  src: url('fonts/symbols-2.woff2') format('woff2');
+  font-weight: 100 900;
+  unicode-range: U+272A, U+2764;
+}
+:root {
+  --font-text:
+    'Hiragino JA', system-ui, -apple-system, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP',
+    sans-serif;
+}
+.names {
+  font-family: 'Song Symbols', var(--font-text);
+}
 body {
   margin: 0;
   background: var(--bg);
   color: var(--text);
-  font:
-    15px/1.45 'Hiragino JA',
-    system-ui,
-    -apple-system,
-    'Segoe UI',
-    'Hiragino Sans',
-    'Noto Sans JP',
-    sans-serif;
+  font: 15px/1.45 var(--font-text);
   /* Proportional kana and punctuation: Japanese text sets tighter (Hiragino, Yu Gothic, Noto) */
   font-feature-settings: 'palt';
-}
-/* Symbols in titles (see jaText in shared.js): Hiragino by name, which works where local()
-   may not */
-.sym {
-  font-family: 'Hiragino Sans', 'Hiragino JA', system-ui, sans-serif;
 }
 /* Form controls don't take the page's font settings by default */
 input,
