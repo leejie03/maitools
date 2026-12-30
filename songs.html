@@ -2063,11 +2063,11 @@
             (!h2 || h2.length > 0) &&
             // Both ranges on: they must be met by two different difficulties.
             !(h1 && h2 && !h1.some((a) => h2.some((b) => a !== b)));
-          // Bookmarks mode, or the ranges switched off, shows charts outside the ranges too,
-          // without dots.
+          // With the ranges switched off (All charts), charts outside them show too, without
+          // dots. Bookmarks only follows the mode like the rest of the list.
           if (matches) inRanges++;
           else {
-            if (!bmOnly && rangeFilter) continue;
+            if (rangeFilter) continue;
             h1 = h2 = null;
           }
           shown.push({ row, h1, h2, marked });
