@@ -1891,7 +1891,7 @@
           ? filters.getBoundingClientRect().bottom
           : document.querySelector('thead th').getBoundingClientRect().bottom; // the cells stick
 
-      function decorate({ row, h1, h2, marked, gains, kind }) {
+      function decorate({ row, h1, h2, gains, kind }) {
         // Rows are built once and reused, so loaded covers stay put (no flashing).
         const el = (row.el ||= buildRow(row));
         showRated(el, row, gains, kind);
@@ -1903,7 +1903,7 @@
           pill.toggle('hit1', in1);
           pill.toggle('hit2', in2);
         });
-        showBookmark(el.querySelector('.star'), marked);
+        showBookmark(el.querySelector('.star'), bookmarks.has(row.id)); // now, not when the list was built
         const img = el.querySelector('.cover img[data-src]');
         if (img) coverObserver.observe(img);
         return el;
