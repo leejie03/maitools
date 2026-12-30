@@ -47,27 +47,26 @@
   box-sizing: border-box;
 }
 
-/* Japanese characters (and the ♂♀♡♥♪♭ in titles, which the system font lacks: an iPhone
-   drew them from a font that sat them low) only: the device's own Hiragino Sans, by weight. Bold then takes W7
+/* Japanese characters only: the device's own Hiragino Sans, by weight. Bold then takes W7
    where it exists (an iPhone's system font would use the lighter W6); W6 is the fallback.
    Not on the device (Windows, Android): this face is skipped, and the list below goes on. */
 @font-face {
   font-family: 'Hiragino JA';
   src: local('HiraginoSans-W3'), local('Hiragino Sans W3');
   font-weight: 100 500;
-  unicode-range: U+2640-266F, U+3000-30FF, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FF00-FFEF;
+  unicode-range: U+3000-30FF, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FF00-FFEF;
 }
 @font-face {
   font-family: 'Hiragino JA';
   src: local('HiraginoSans-W6'), local('Hiragino Sans W6');
   font-weight: 600;
-  unicode-range: U+2640-266F, U+3000-30FF, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FF00-FFEF;
+  unicode-range: U+3000-30FF, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FF00-FFEF;
 }
 @font-face {
   font-family: 'Hiragino JA';
   src: local('HiraginoSans-W7'), local('Hiragino Sans W7'), local('HiraginoSans-W6');
   font-weight: 700 1000;
-  unicode-range: U+2640-266F, U+3000-30FF, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FF00-FFEF;
+  unicode-range: U+3000-30FF, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FF00-FFEF;
 }
 body {
   margin: 0;
@@ -83,6 +82,11 @@ body {
     sans-serif;
   /* Proportional kana and punctuation: Japanese text sets tighter (Hiragino, Yu Gothic, Noto) */
   font-feature-settings: 'palt';
+}
+/* Symbols in titles (see jaText in shared.js): Hiragino by name, which works where local()
+   may not */
+.sym {
+  font-family: 'Hiragino Sans', 'Hiragino JA', system-ui, sans-serif;
 }
 /* Form controls don't take the page's font settings by default */
 input,
