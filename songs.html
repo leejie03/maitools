@@ -955,13 +955,14 @@
       }
       /* Optical spacing: the icons sit in empty 32px boxes but the close button is a filled
          circle, so equal boxes look unequal (about 21px of space from the rating icon to the
-         star, 11px from the star to the circle). Moving the star and the circle 0.3rem apart
-         makes both about 16px; the group keeps its width. */
+         star, 11px from the star to the circle). The star moves 0.3rem left: 16px between the
+         icons. The circle's edge curves away, so its gap looks wider than it is: it gets less,
+         about 13px. */
       .info-actions .info-star {
         margin-left: -0.3rem;
       }
       .info-actions .info-close {
-        margin-left: 0.3rem;
+        margin-left: 0.1rem;
       }
       .info-panel ui-dialog-title {
         display: block;
