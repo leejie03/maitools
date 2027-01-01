@@ -1,52 +1,52 @@
 {
- "checked": "2026-12-31T10:08:59Z",
+ "checked": "2027-01-01T10:38:57Z",
  "files": {
   "sega.json": {
    "result": "unchanged",
    "message": "",
-   "checked": "2026-12-31T10:08:59Z",
-   "lastOk": "2026-12-31T10:08:59Z",
+   "checked": "2027-01-01T10:38:57Z",
+   "lastOk": "2027-01-01T10:38:57Z",
    "changed": "2026-12-25T09:50:35Z"
   },
   "cn.json": {
    "result": "unchanged",
    "message": "",
-   "checked": "2026-12-31T10:08:59Z",
-   "lastOk": "2026-12-31T10:08:59Z",
+   "checked": "2027-01-01T10:38:57Z",
+   "lastOk": "2027-01-01T10:38:57Z",
    "changed": "2026-12-23T11:01:54Z"
   },
   "jp.json": {
    "result": "unchanged",
    "message": "",
-   "checked": "2026-12-31T10:08:59Z",
-   "lastOk": "2026-12-31T10:08:59Z",
+   "checked": "2027-01-01T10:38:57Z",
+   "lastOk": "2027-01-01T10:38:57Z",
    "changed": "2026-12-25T09:50:35Z"
   },
   "info.json": {
-   "result": "unchanged",
+   "result": "updated",
    "message": "",
-   "checked": "2026-12-31T10:08:59Z",
-   "lastOk": "2026-12-31T10:08:59Z",
-   "changed": "2026-12-30T10:16:00Z"
+   "checked": "2027-01-01T10:38:57Z",
+   "lastOk": "2027-01-01T10:38:57Z",
+   "changed": "2027-01-01T10:38:57Z"
   },
   "areas.json": {
    "result": "unchanged",
    "message": "",
-   "checked": "2026-12-31T10:08:59Z",
-   "lastOk": "2026-12-31T10:08:59Z",
+   "checked": "2027-01-01T10:38:57Z",
+   "lastOk": "2027-01-01T10:38:57Z",
    "changed": "2026-12-28T05:52:33Z"
   },
   "jp-status.json": {
    "result": "unchanged",
    "message": "",
-   "checked": "2026-12-31T10:08:59Z",
-   "lastOk": "2026-12-31T10:08:59Z",
+   "checked": "2027-01-01T10:38:57Z",
+   "lastOk": "2027-01-01T10:38:57Z",
    "changed": "2026-12-28T06:59:19Z"
   },
   "region-dates.json": {
    "result": "kept",
    "message": "urllib.error.HTTPError: HTTP Error 403: Forbidden",
-   "checked": "2026-12-31T10:08:59Z",
+   "checked": "2027-01-01T10:38:57Z",
    "lastOk": "2026-12-28T16:05:03Z",
    "changed": "2026-12-28T07:43:17Z"
   }
