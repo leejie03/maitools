@@ -1,52 +1,52 @@
 {
- "checked": "2027-01-01T10:38:57Z",
+ "checked": "2027-01-02T09:52:39Z",
  "files": {
   "sega.json": {
    "result": "unchanged",
    "message": "",
-   "checked": "2027-01-01T10:38:57Z",
-   "lastOk": "2027-01-01T10:38:57Z",
+   "checked": "2027-01-02T09:52:39Z",
+   "lastOk": "2027-01-02T09:52:39Z",
    "changed": "2026-12-25T09:50:35Z"
   },
   "cn.json": {
    "result": "unchanged",
    "message": "",
-   "checked": "2027-01-01T10:38:57Z",
-   "lastOk": "2027-01-01T10:38:57Z",
+   "checked": "2027-01-02T09:52:39Z",
+   "lastOk": "2027-01-02T09:52:39Z",
    "changed": "2026-12-23T11:01:54Z"
   },
   "jp.json": {
-   "result": "unchanged",
+   "result": "updated",
    "message": "",
-   "checked": "2027-01-01T10:38:57Z",
-   "lastOk": "2027-01-01T10:38:57Z",
-   "changed": "2026-12-25T09:50:35Z"
+   "checked": "2027-01-02T09:52:39Z",
+   "lastOk": "2027-01-02T09:52:39Z",
+   "changed": "2027-01-02T09:52:39Z"
   },
   "info.json": {
    "result": "updated",
    "message": "",
-   "checked": "2027-01-01T10:38:57Z",
-   "lastOk": "2027-01-01T10:38:57Z",
-   "changed": "2027-01-01T10:38:57Z"
+   "checked": "2027-01-02T09:52:39Z",
+   "lastOk": "2027-01-02T09:52:39Z",
+   "changed": "2027-01-02T09:52:39Z"
   },
   "areas.json": {
    "result": "unchanged",
    "message": "",
-   "checked": "2027-01-01T10:38:57Z",
-   "lastOk": "2027-01-01T10:38:57Z",
+   "checked": "2027-01-02T09:52:39Z",
+   "lastOk": "2027-01-02T09:52:39Z",
    "changed": "2026-12-28T05:52:33Z"
   },
   "jp-status.json": {
    "result": "unchanged",
    "message": "",
-   "checked": "2027-01-01T10:38:57Z",
-   "lastOk": "2027-01-01T10:38:57Z",
+   "checked": "2027-01-02T09:52:39Z",
+   "lastOk": "2027-01-02T09:52:39Z",
    "changed": "2026-12-28T06:59:19Z"
   },
   "region-dates.json": {
    "result": "kept",
    "message": "urllib.error.HTTPError: HTTP Error 403: Forbidden",
-   "checked": "2027-01-01T10:38:57Z",
+   "checked": "2027-01-02T09:52:39Z",
    "lastOk": "2026-12-28T16:05:03Z",
    "changed": "2026-12-28T07:43:17Z"
   }
